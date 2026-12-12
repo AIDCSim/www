@@ -89,8 +89,8 @@ const ui = {
 
 export const sectionLink = (lang) => ui[lang].sectionLink;
 
-// Flat geometric hexagon + power-load pulse mark (adapts to light & dark themes).
-const mark = `<svg class="mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path class="mark-body" d="M32 4.5 56.25 18.5v27L32 59.5 7.75 45.5v-27L32 4.5z"/><path class="mark-pulse" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M16 36h6.5L27 21.5 34 42.5 39 30l2.5 6H48"/><circle cx="27" cy="21.5" r="3.6" fill="#10b981"/></svg>`;
+// Architectural 5-bar Rack Matrix × Duck Curve Fill mark (adapts to light & dark themes).
+const mark = `<svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false"><path class="mark-body" d="M32 4C51.5 4 60 12.5 60 32C60 51.5 51.5 60 32 60C12.5 60 4 51.5 4 32C4 12.5 12.5 4 32 4Z"/><rect class="mark-fill-green" x="13" y="14" width="5.6" height="10" rx="1"/><rect class="mark-fill-green" x="21.1" y="14" width="5.6" height="19" rx="1"/><rect class="mark-fill-green" x="29.2" y="14" width="5.6" height="22" rx="1"/><rect class="mark-fill-green" x="37.3" y="14" width="5.6" height="11" rx="1"/><rect class="mark-bar" x="13" y="27.5" width="5.6" height="22.5" rx="1"/><rect class="mark-bar" x="21.1" y="36.5" width="5.6" height="13.5" rx="1"/><rect class="mark-bar" x="29.2" y="39.5" width="5.6" height="10.5" rx="1"/><rect class="mark-bar" x="37.3" y="28.5" width="5.6" height="21.5" rx="1"/><rect class="mark-bar" x="45.4" y="14" width="5.6" height="36" rx="1"/></svg>`;
 
 function shell({ at, release, lang, path, title, description, body, menu, twin = true }) {
   const t = ui[lang];
