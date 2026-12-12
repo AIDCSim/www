@@ -89,14 +89,8 @@ const ui = {
 
 export const sectionLink = (lang) => ui[lang].sectionLink;
 
-// Precision machined-hexagon + coupled load waveform mark (adapts to light & dark themes).
-const mark = `<svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
-  <path class="mark-body" d="M32 3.5 56.5 17.65v28.7L32 60.5 7.5 46.35v-28.7L32 3.5Z"/>
-  <path class="mark-facet" d="M32 5 55 18.2 32 31.4 9 18.2 32 5Z"/>
-  <path class="mark-pulse" d="M14.5 36.5h7.8l4.4-13.2 6.2 19.4 4.8-11.8 3.6 5.6h8.2" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="26.7" cy="23.3" r="2.9" class="mark-node-a"/>
-  <circle cx="32.9" cy="42.7" r="2.5" class="mark-node-b"/>
-</svg>`;
+// Flat geometric hexagon + power-load pulse mark (adapts to light & dark themes).
+const mark = `<svg class="mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path class="mark-body" d="M32 4.5 56.25 18.5v27L32 59.5 7.75 45.5v-27L32 4.5z"/><path class="mark-pulse" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M16 36h6.5L27 21.5 34 42.5 39 30l2.5 6H48"/><circle cx="27" cy="21.5" r="3.6" fill="#10b981"/></svg>`;
 
 function shell({ at, release, lang, path, title, description, body, menu, twin = true }) {
   const t = ui[lang];

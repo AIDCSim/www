@@ -67,15 +67,9 @@ pre code { font-size: inherit; }
 .top { position: sticky; top: 0; z-index: 10; height: var(--header); display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 1rem; background: var(--sidebar); }
 .brand { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--foreground); text-decoration: none; font-weight: 600; font-size: 15.5px; letter-spacing: -0.02em; }
 .brand b { color: var(--primary); font-weight: 700; }
-.mark { flex-shrink: 0; width: 24px; height: 24px; }
-.mark-body { fill: #0f172a; stroke: color-mix(in oklab, var(--primary) 65%, #38bdf8); stroke-width: 1.8; stroke-linejoin: round; }
-.mark-facet { fill: #ffffff18; }
-.mark-pulse { stroke: #34d399; }
-.mark-node-a { fill: #6ee7b7; }
-.mark-node-b { fill: #38bdf8; }
-@media (prefers-color-scheme: dark) {
-  .mark-body { fill: #162033; }
-}
+.mark { flex-shrink: 0; width: 22px; height: 22px; }
+.mark-body { fill: var(--foreground); }
+.mark-pulse { stroke: var(--sidebar); }
 .version { margin: 0 auto 0 -0.5rem; padding: 1px 0.5rem; border-radius: 999px; border: 1px solid var(--border); background: var(--background); color: var(--muted-foreground); font: 500 12px/1.5 var(--mono); text-decoration: none; }
 .version:hover { color: var(--foreground); border-color: var(--muted-foreground); }
 .doc-nav ul, .outline ul, .bottom ul, .menu ul { list-style: none; margin: 0; padding: 0; }
