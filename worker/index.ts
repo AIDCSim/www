@@ -366,7 +366,7 @@ export default {
         const nextPath = sanitizeNext(url.searchParams.get("next"));
         return Response.redirect(new URL(nextPath, url), 302);
       }
-      const target = pathname.startsWith("/en/") ? "/en/login/index.html" : "/login/index.html";
+      const target = pathname.startsWith("/en/") ? "/en/login/" : "/login/";
       const res = await env.ASSETS.fetch(new Request(new URL(target, url), request));
       const headers = new Headers(res.headers);
       headers.set("Cache-Control", "no-store");
@@ -389,7 +389,7 @@ export default {
       }
 
       if (pathname === "/app" || pathname === "/app/") {
-        const res = await env.ASSETS.fetch(new Request(new URL("/app/index.html", url), request));
+        const res = await env.ASSETS.fetch(new Request(new URL("/app/", url), request));
         const headers = new Headers(res.headers);
         headers.set("Cache-Control", "private, no-store");
         return new Response(res.body, { status: res.status, headers });
@@ -397,7 +397,7 @@ export default {
 
       const assetRes = await env.ASSETS.fetch(request);
       if (assetRes.status === 404 && !isStaticAsset) {
-        const fallback = await env.ASSETS.fetch(new Request(new URL("/app/index.html", url), request));
+        const fallback = await env.ASSETS.fetch(new Request(new URL("/app/", url), request));
         const headers = new Headers(fallback.headers);
         headers.set("Cache-Control", "private, no-store");
         return new Response(fallback.body, { status: fallback.status, headers });
