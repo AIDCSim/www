@@ -1,4 +1,4 @@
-// Local preview of dist/ + auth worker parity on http://localhost:4321 (PORT overrides).
+// Local preview of dist/ + multi-tenant auth & application API parity on http://localhost:4321.
 import { createHmac, pbkdf2Sync, randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
@@ -20,11 +20,19 @@ const types = {
 const port = Number(process.env.PORT ?? 4321);
 const SECRET = process.env.AUTH_SECRET || "aidcsim-edge-session-v1-4c9a2e71f8b60d3a5e9c1b7f2a4d8e60";
 const SESSION_COOKIE = "aidcsim_session";
-const USERS_COOKIE = "aidcsim_users";
 const SESSION_TTL_SEC = 60 * 60 * 24 * 7;
-const BUILTIN_USERS = [
-  { email: "demo@aidcsim.com", password: "aidcsim2026", name: "演示工程师", role: "demo" },
-  { email: "admin@aidcsim.com", password: "aidcsim2026", name: "管理员", role: "admin" },
+const PROVISIONED_CUSTOMERS = [
+  {
+    username: "saidc",
+    aliases: ["saidc", "saidc@s-aidc.com", "saidc@aidcsim.com"],
+    email: "saidc@aidcsim.com",
+    name: "SAIDC 工程团队",
+    organization: "SAIDC",
+    tenantId: "saidc",
+    role: "customer",
+    salt: "idPtEXXvrQjmpR_SyyCsaA",
+    hash: "vmknYv6BHaxDj2PccovbjDo0ugPryhyNs3HJmFIKh-M",
+  },
 ];
 const DOC_SLUGS = new Set(["workloads", "cooling", "dispatch", "compliance", "self-host"]);
 
@@ -49,10 +57,11 @@ function verifyJson(token) {
   }
 }
 
-function hashPassword(password, saltB64) {
-  const salt = saltB64 ? Buffer.from(saltB64, "base64url") : randomBytes(16);
-  const hash = pbkdf2Sync(password, salt, 100_000, 32, "sha256");
-  return { salt: salt.toString("base64url"), hash: hash.toString("base64url") };
+function verifyPbkdf2(password, saltB64, hashB64) {
+  const salt = Buffer.from(saltB64, "base64url");
+  const expected = Buffer.from(hashB64, "base64url");
+  const derived = pbkdf2Sync(password, salt, 100_000, 32, "sha256");
+  return expected.length === derived.length && timingSafeEqual(expected, derived);
 }
 
 function parseCookies(header) {
@@ -125,7 +134,16 @@ createServer(async (req, res) => {
   if (pathname === "/api/auth/me" && req.method === "GET") {
     const s = getSession(req);
     if (!s) return sendJson(res, 401, { error: "unauthorized" });
-    return sendJson(res, 200, { user: { email: s.sub, name: s.name, role: s.role } });
+    return sendJson(res, 200, {
+      user: {
+        username: s.username,
+        email: s.email,
+        name: s.name,
+        organization: s.organization,
+        tenantId: s.tenantId,
+        role: s.role,
+      },
+    });
   }
 
   if (pathname === "/api/auth/logout" && req.method === "POST") {
@@ -134,56 +152,82 @@ createServer(async (req, res) => {
 
   if (pathname === "/api/auth/login" && req.method === "POST") {
     const body = await readJsonBody(req);
-    const email = String(body?.email ?? "").trim().toLowerCase();
+    const identifier = String(body?.account ?? body?.email ?? "").trim().toLowerCase();
     const password = String(body?.password ?? "");
-    let matched = BUILTIN_USERS.find((u) => u.email === email && u.password === password);
-    if (!matched) {
-      const cookies = parseCookies(req.headers.cookie);
-      const reg = verifyJson(cookies[USERS_COOKIE]) || [];
-      const found = Array.isArray(reg) ? reg.find((u) => u.email === email) : null;
-      if (found) {
-        const check = hashPassword(password, found.salt);
-        if (check.hash === found.hash) matched = found;
-      }
-    }
+    const matched = PROVISIONED_CUSTOMERS.find(
+      (c) => c.aliases.includes(identifier) && verifyPbkdf2(password, c.salt, c.hash),
+    );
     if (!matched) {
       return sendJson(res, 401, {
         error: "invalid_credentials",
-        message_zh: "邮箱或密码不正确，请核对后重试（也可使用下方演示账号一键登录）",
-        message_en: "Invalid email or password.",
+        message_zh: "账号或密码不正确。如尚未开通专属工作台，请先提交开通申请。",
+        message_en: "Invalid account or password.",
       });
     }
     const now = Math.floor(Date.now() / 1000);
-    const token = signJson({ sub: matched.email, name: matched.name, role: matched.role, iat: now, exp: now + SESSION_TTL_SEC });
-    return sendJson(res, 200, { user: { email: matched.email, name: matched.name, role: matched.role } }, [
-      `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_TTL_SEC}`,
-    ]);
+    const token = signJson({
+      sub: matched.username,
+      username: matched.username,
+      email: matched.email,
+      name: matched.name,
+      organization: matched.organization,
+      tenantId: matched.tenantId,
+      role: matched.role,
+      iat: now,
+      exp: now + SESSION_TTL_SEC,
+    });
+    return sendJson(
+      res,
+      200,
+      {
+        user: {
+          username: matched.username,
+          email: matched.email,
+          name: matched.name,
+          organization: matched.organization,
+          tenantId: matched.tenantId,
+          role: matched.role,
+        },
+      },
+      [`${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_TTL_SEC}`],
+    );
   }
 
-  if (pathname === "/api/auth/register" && req.method === "POST") {
+  if (pathname === "/api/access-request" && req.method === "POST") {
     const body = await readJsonBody(req);
+    const name = String(body?.name ?? "").trim();
+    const organization = String(body?.organization ?? "").trim();
     const email = String(body?.email ?? "").trim().toLowerCase();
-    const name = String(body?.name ?? "").trim() || email.split("@")[0];
-    const password = String(body?.password ?? "");
+    const phone = String(body?.phone ?? "").trim();
+    const scaleMw = String(body?.scale_mw ?? "").trim();
+    if (!name || !organization || !phone) {
+      return sendJson(res, 400, {
+        error: "missing_fields",
+        message_zh: "请完整填写联系人姓名、企业/机构名称与联系方式",
+        message_en: "Missing required fields",
+      });
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return sendJson(res, 400, { error: "invalid_email", message_zh: "请输入有效的邮箱地址", message_en: "Invalid email" });
+      return sendJson(res, 400, {
+        error: "invalid_email",
+        message_zh: "请输入有效的工作邮箱地址",
+        message_en: "Invalid email",
+      });
     }
-    if (password.length < 6) {
-      return sendJson(res, 400, { error: "weak_password", message_zh: "密码长度至少需要 6 位", message_en: "Min 6 chars" });
+    if (!scaleMw) {
+      return sendJson(res, 400, {
+        error: "missing_scale",
+        message_zh: "请选择规划算力规模",
+        message_en: "Missing scale",
+      });
     }
-    const cookies = parseCookies(req.headers.cookie);
-    const reg = Array.isArray(verifyJson(cookies[USERS_COOKIE])) ? verifyJson(cookies[USERS_COOKIE]) : [];
-    if (BUILTIN_USERS.some((u) => u.email === email) || reg.some((u) => u.email === email)) {
-      return sendJson(res, 409, { error: "email_exists", message_zh: "该邮箱已注册，请直接登录", message_en: "Email exists" });
-    }
-    const { salt, hash } = hashPassword(password);
-    const nextUsers = [...reg.slice(-14), { email, name, role: "member", salt, hash }];
-    const now = Math.floor(Date.now() / 1000);
-    const sessionToken = signJson({ sub: email, name, role: "member", iat: now, exp: now + SESSION_TTL_SEC });
-    return sendJson(res, 201, { user: { email, name, role: "member" } }, [
-      `${USERS_COOKIE}=${signJson(nextUsers)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 90}`,
-      `${SESSION_COOKIE}=${sessionToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_TTL_SEC}`,
-    ]);
+    const requestId = `REQ-LOCAL-${randomBytes(3).toString("hex").toUpperCase()}`;
+    return sendJson(res, 201, {
+      ok: true,
+      requestId,
+      message_zh: `申请已提交（编号 ${requestId}）。我们将在 1 个工作日内联系您完成专属模型与界面定制，并通过邮箱发放独立登录账号。`,
+      message_en: `Application received (${requestId}).`,
+    });
   }
 
   if (pathname === "/login" || pathname === "/login/" || pathname === "/en/login" || pathname === "/en/login/") {

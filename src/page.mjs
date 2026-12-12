@@ -18,12 +18,15 @@ export const locales = {
 
 export const localize = (path, lang) => `${locales[lang].prefix}${path}`;
 export const loginPath = (lang) => localize("/login/", lang);
+export const applyPath = (lang) => localize("/apply/", lang);
 
 const ui = {
   zh: {
     docs: "技术文档",
-    launch: "登录进入工作台",
-    openApp: "登录进入仿真工作台",
+    launch: "登录",
+    customerLogin: "客户登录",
+    applyAccess: "申请开通",
+    applyWorkspace: "申请开通专属工作台",
     readDocs: "阅读技术文档",
     selfHost: "自托管部署",
     methodology: "联合调度算法",
@@ -32,7 +35,7 @@ const ui = {
     onThisPage: "本页目录",
     forAgents: "供 Agent 读取",
     sectionLink: "本节链接",
-    tagline: "面向智算中心的算力负荷、液冷热力学、绿电直连与电力市场联合仿真平台。",
+    tagline: "通用型 AI 智算中心算力负荷、液冷热力学、新能源直连与电力市场联合仿真平台。",
     overview: "文档概览",
     workloads: "算力负荷模型",
     cooling: "制冷与动态 PUE",
@@ -43,74 +46,116 @@ const ui = {
     releaseNotes: "发布说明",
     latest: "最新版本",
     rights: "。保留所有权利。",
-    releasesLead: "每个 AIDCSim 版本新增的能力与改进，最新的在前。可 Docker 自托管或登录后在线运行。",
+    releasesLead: "每个 AIDCSim 版本新增的核心引擎能力与改进，最新的在前。",
     github: "GitHub",
     notFound: "页面不存在",
-    notFoundLead: "这里没有这个页面。你可以回到官网首页、查阅技术文档或登录仿真工作台。",
+    notFoundLead: "这里没有这个页面。你可以回到官网首页、查阅技术文档或登录客户工作台。",
     home: "官网首页",
-    capabilitiesLabel: "工程仿真边界",
-    capScale: "1 – 200 MW IT",
+    capabilitiesLabel: "通用引擎边界",
+    capScale: "全尺度 MW – GW 集群",
     capRes: "15分钟 · 8760h · 1Hz",
-    capPolicy: "发改能源650号 · GB/T 2589",
-    heroEyebrow: "AI 算力中心 · 算电协同 · 绿电直连 · 电力市场",
+    capPolicy: "一客一工作台 · 按需定制",
+    heroEyebrow: "通用 AI 算力中心算电协同仿真平台 · 按客户专属定制",
     heroHeadline: "从算力任务到电网协同，一屏仿真每一兆瓦",
     heroLead:
-      "AIDCSim 专为 7.5 MW 至 200 MW 智算中心打造，内置四类 AI 负荷曲线、液冷/风冷动态 PUE、常州/长三角 8,760 小时气象、光伏储能与江苏分时/现货电价，一键输出发改能源〔2025〕650号绿电直连与两高能评论证报告。",
-    heroShotCaption: "AIDCSim 在线工作台 · 常州 7.5 MW 智算中心典型日 15 分钟负荷与柔性调度实景",
-    showcaseTitle: "全链路可视化仿真工作台",
-    showcaseLead: "涵盖典型日 15 分钟源荷平衡、全年 8,760 小时合规核算、秒级瞬态平抑与源储容量寻优，登录后即可实时调参并导出 CSV / 论证报告。",
-    learnMore: "查看对应文档 →",
-    docsSectionTitle: "系统架构与技术文档",
-    docsSectionLead: "完整公开算力负荷、制冷热力学、线性规划联合调度与 650 号文合规模型公式，支持自托管部署与 Agent 读取。",
-    bottomCtaTitle: "立即登录，模拟你的算力中心负荷与绿电方案",
-    bottomCtaLead: "内置常州 7.5 MW、30 MW 区域枢纽与 100 MW 训练基地预设，支持自定义 IT 规模、GPU 架构、制冷方式与电价参数。",
-    loginTitle: "登录 AIDCSim 工作台",
-    loginLead: "登录后即可进入完整交互式仿真平台，实时调整负荷、制冷、光伏储能与电价参数并导出论证报告。",
-    tabLogin: "账号登录",
-    tabRegister: "注册新账号",
-    emailLabel: "工作邮箱",
-    emailPlaceholder: "name@company.com",
-    nameLabel: "显示名称",
-    namePlaceholder: "例如：张工",
+      "AIDCSim 是面向各类智算中心、能源设计院与算电投资方的通用仿真平台。将 AI 算力任务负荷、液冷/风冷热力学、全年 8,760 小时气象、新能源直连储能与电力市场交易融于一体，并按每位客户的项目区域、电价政策与业务流程单独定制专属工作台。",
+    heroShotCaption: "客户定制工作台实景示例 · 华东液冷智算中心 15 分钟负荷曲线与柔性调度界面",
+    tenantSectionTitle: "一客一工作台：通用物理引擎，专属业务呈现",
+    tenantSectionLead:
+      "不同算力中心的硬件选型、区域气象、分时/现货电价与能评监管要求各不相同。AIDCSim 底层共享经工程验证的物理与优化引擎，上层为每位客户交付独立账号与定制页面。",
+    tenantCards: [
+      {
+        title: "区域气象与电力市场定制",
+        desc: "按项目所在地接入对应典型气象年（TMY）、省级分时电价、现货节点电价（LMP）与电网需求响应规则。",
+      },
+      {
+        title: "算力集群与制冷拓扑定制",
+        desc: "内置主流 GPU/AI 芯片功耗曲线与冷板液冷、风冷、浸没液冷及水蓄冷罐模型，匹配客户实际机柜与上架节奏。",
+      },
+      {
+        title: "合规红线与专属报告定制",
+        desc: "按需配置绿电直连比例考核、节能审查标煤核算、碳排因子及一键导出 CSV / 可研论证报告模板。",
+      },
+    ],
+    showcaseTitle: "核心仿真能力实景",
+    showcaseLead:
+      "以下截取自已交付客户工作台的真实运行画面，完整覆盖日内源荷平衡、全年 8,760h 合规核验、秒级瞬态平抑与源储容量寻优。",
+    learnMore: "查看技术文档 →",
+    docsSectionTitle: "开放技术文档与方法论",
+    docsSectionLead: "完整公开算力负荷、制冷热力学、联合调度与政策合规的数学建模说明，支持工程团队查阅与 Agent 读取。",
+    bottomCtaTitle: "为您的智算项目定制专属仿真工作台",
+    bottomCtaLead: "提交企业开通申请，工程团队将在 1 个工作日内对接您的项目边界，为您开通独立客户账号与定制界面。",
+    loginTitle: "客户登录",
+    loginLead: "输入您的专属客户账号与密码，进入为您定制的 AIDCSim 仿真工作台。",
+    applyTitle: "申请开通专属工作台",
+    applyLead: "AIDCSim 采用企业级专属租户交付模式。请填写项目基本信息，我们将为您定制对应区域、电价与合规模型并开通账号。",
+    tabLogin: "客户登录",
+    tabApply: "申请开通",
+    accountLabel: "客户账号或工作邮箱",
+    accountPlaceholder: "例如：customer 或 name@company.com",
     passwordLabel: "密码",
-    passwordPlaceholder: "请输入密码（注册至少 6 位）",
+    passwordPlaceholder: "请输入密码",
     submitLogin: "登录进入工作台",
-    submitRegister: "注册并进入工作台",
-    submitting: "验证中…",
-    demoTitle: "快速体验演示账号",
-    demoFill: "一键填入演示账号",
-    demoHint: "账号 demo@aidcsim.com · 密码 aidcsim2026（也可切换到上方「注册新账号」创建独立账号）",
+    submittingLogin: "正在验证账号…",
+    noAccountHint: "尚未开通专属工作台？",
+    goApply: "填写开通申请表 →",
+    haveAccountHint: "已有专属客户账号？",
+    goLogin: "立即登录 →",
+    formName: "联系人姓名",
+    formNamePh: "请输入您的姓名",
+    formOrg: "企业 / 机构名称",
+    formOrgPh: "例如：某某算力科技 / 工程咨询研究院",
+    formEmail: "工作邮箱",
+    formEmailPh: "name@company.com",
+    formPhone: "联系电话 / 微信",
+    formPhonePh: "用于开通对接与账号通知",
+    formScale: "规划 IT 算力规模",
+    formScaleOptions: [
+      { value: "", label: "请选择规划规模" },
+      { value: "<10MW", label: "10 MW 以下（边缘 / 行业智算）" },
+      { value: "10-30MW", label: "10 – 30 MW（中型区域智算中心）" },
+      { value: "30-100MW", label: "30 – 100 MW（大型训练/推理园区）" },
+      { value: "100-300MW", label: "100 – 300 MW（超大规模算力枢纽）" },
+      { value: ">300MW", label: "300 MW 以上（GW 级算电协同基地）" },
+    ],
+    formRegion: "项目所在省市 / 区域",
+    formRegionPh: "例如：江苏、内蒙古、粤港澳、海外等",
+    formNotes: "定制需求与仿真目标说明",
+    formNotesPh: "例如：液冷选型、绿电直连比例核验、两高能评、电力现货交易、需定制的专属报表或接口等",
+    submitApply: "提交开通申请",
+    submittingApply: "正在提交申请…",
+    applySuccessTitle: "开通申请已受理",
     backHome: "← 返回官网首页",
-    viewDocs: "先看技术文档",
+    viewDocs: "查阅技术文档",
     features: [
       {
         tag: "热力耦合 · 源网荷储",
-        title: "负荷-冷量-电耗与江苏分时电价同屏联动",
-        desc: "IT 算力任务曲线实时驱动冷板液冷、风冷或浸没液冷热负荷，结合常州室外湿球温度动态计算 COP 与实时 PUE，并在江苏含午间谷（10:00–14:00）的分时/现货电价下协同调度光伏、储能与水蓄冷罐。",
+        title: "负荷-冷量-电耗与分时/现货电价同屏联动",
+        desc: "IT 算力任务曲线实时驱动冷板液冷、风冷或浸没液冷热负荷，结合当地室外湿球温度动态计算 COP 与实时 PUE，并在分时或现货电价下协同调度光伏、风电、储能与水蓄冷罐。",
         shot: "/shots/source-balance.png",
         alt: "负荷冷量动态PUE与源网荷储平衡曲线截图",
         href: "/docs/cooling/",
       },
       {
-        tag: "两高论证 · 650号文合规",
-        title: "全年 8,760 小时运行与绿电直连红线自动核验",
-        desc: "在完整 8,760 小时气象与节假日深谷电价下，自动校验发改能源〔2025〕650号三大红线（自发自用 ≥60%、绿电占总用电 ≥30%/35%、余电上网 ≤20%），同步核算 GB/T 2589 当量值/等价值标煤、省市能评权限与 15 年 IRR。",
+        tag: "全年 8760h · 合规核验",
+        title: "全年 8,760 小时运行与绿电/能评红线自动核算",
+        desc: "在完整 8,760 小时气象与电价序列下，自动校核绿电自发自用率、绿电消费占比、余电上网比例以及当量/等价值综合能耗、碳减排量与全生命周期 IRR。",
         shot: "/shots/annual-compliance.png",
-        alt: "全年8760小时650号文合规与两高能评核算界面截图",
+        alt: "全年8760小时合规与能评核算界面截图",
         href: "/docs/compliance/",
       },
       {
         tag: "需求响应 · 1Hz 瞬态",
         title: "VPP 电网削峰分解与大模型训练秒级震荡平抑",
-        desc: "将电网削峰邀约拆解为算力柔性降载、制冷 PUE 放大联动、蓄冷释冷与储能放电四重贡献；同时在 1Hz 秒级尺度模拟 AllReduce 与 Checkpoint 功率骤降，量化储能 PCS 对并网爬坡率的平抑效果。",
+        desc: "将电网削峰邀约拆解为算力柔性降载、制冷 PUE 放大联动、蓄冷释冷与储能放电四重贡献，并在 1Hz 尺度模拟 AllReduce / Checkpoint 功率阶跃及储能爬坡平抑效果。",
         shot: "/shots/dr-transients.png",
         alt: "需求响应削峰分解与1Hz大模型训练秒级震荡平抑截图",
         href: "/docs/dispatch/",
       },
       {
         tag: "以荷定源 · 容量寻优",
-        title: "49 组光伏 × 储能 8,760h 全局扫描与可行域矩阵",
-        desc: "围绕目标 IT 装机功率，在全 8,760 小时内批量扫描 49 组光伏（MWp）与储能（MWh）配比，直观呈现度电成本 LCOE 与绿电占比热力矩阵，一键锁定满足 2025 / 2030 年 650 号文红线的最低成本方案。",
+        title: "多维源储容量 8,760h 全局扫描与可行域热力矩阵",
+        desc: "围绕目标算力负荷曲线，在全 8,760 小时内批量扫描光伏与储能装机组合，直观呈现综合度电成本 LCOE 与绿电占比可行域，一键锁定最低成本合规配比。",
         shot: "/shots/sizing-frontier.png",
         alt: "光伏储能容量配比8760h热力图与推荐方案截图",
         href: "/docs/dispatch/",
@@ -119,8 +164,10 @@ const ui = {
   },
   en: {
     docs: "Docs",
-    launch: "Sign in to Studio",
-    openApp: "Sign in & Launch Simulator",
+    launch: "Sign in",
+    customerLogin: "Customer Sign in",
+    applyAccess: "Apply for Access",
+    applyWorkspace: "Request Custom Workspace",
     readDocs: "Read Documentation",
     selfHost: "Self-host",
     methodology: "Dispatch & LP",
@@ -130,90 +177,130 @@ const ui = {
     forAgents: "For agents",
     sectionLink: "Link to this section",
     tagline:
-      "Physics-grounded AI data center power, cooling, green direct connection, and electricity market co-simulator.",
+      "General-purpose AI data center power, cooling, green direct connection, and electricity market co-simulation platform.",
     overview: "Overview",
     workloads: "AI Workloads",
     cooling: "Cooling & PUE",
     dispatch: "Dispatch & LP",
-    compliance: "No. 650 & Review",
+    compliance: "Compliance & Review",
     project: "Platform",
     releases: "Releases",
     releaseNotes: "Release notes",
     latest: "Latest release",
     rights: ". All rights reserved.",
-    releasesLead:
-      "What each AIDCSim release adds, newest first. Self-host with Docker or sign in to run online.",
+    releasesLead: "What each AIDCSim engine release adds, newest first.",
     github: "GitHub",
     notFound: "Not found",
-    notFoundLead: "That page is not here. Return to the landing page, browse docs, or sign in to the studio.",
+    notFoundLead: "That page is not here. Return home, browse documentation, or sign in to your workspace.",
     home: "Home",
-    capabilitiesLabel: "Simulation envelope",
-    capScale: "1 – 200 MW IT",
+    capabilitiesLabel: "Universal engine",
+    capScale: "MW to GW-scale AI Clusters",
     capRes: "15-min · 8760h · 1Hz",
-    capPolicy: "NDRC No. 650 · GB/T 2589",
-    heroEyebrow: "AI Data Center · Thermal · Green Direct Power · Electricity Market",
+    capPolicy: "Tailored Per-Customer Workspace",
+    heroEyebrow: "Universal AI Data Center Power Co-Simulator · Tailored Per Customer",
     heroHeadline: "Simulate every megawatt from GPU workloads to the grid.",
     heroLead:
-      "Built for 7.5 MW to 200 MW AI computing centers, AIDCSim couples four-class GPU load curves, liquid/air dynamic PUE, 8,760-hour TMY weather, direct PV & BESS, and Jiangsu TOU/Spot tariffs to verify NDRC No. 650 and GB/T 2589 energy compliance in seconds.",
-    heroShotCaption: "AIDCSim Studio · Changzhou 7.5 MW AI data center 15-min flexible workload & dispatch view",
-    showcaseTitle: "End-to-end visual simulation studio",
+      "AIDCSim is a general-purpose power and thermal co-simulation platform for AI data center operators, EPCs, and energy investors. It models multi-scale AI workloads, liquid/air cooling thermodynamics, 8,760h weather, renewable microgrids, and power markets—delivering a dedicated, customized workspace for every customer.",
+    heroShotCaption: "Customer workspace showcase · Liquid-cooled AI data center 15-min load & dispatch view",
+    tenantSectionTitle: "One shared physics engine, bespoke workspace per customer",
+    tenantSectionLead:
+      "Every AI campus differs in GPU mix, climate, tariff structure, and regulatory rules. AIDCSim pairs a validated core engine with isolated tenant accounts and tailored interfaces.",
+    tenantCards: [
+      {
+        title: "Regional climate & market tariffs",
+        desc: "Configure local TMY weather, provincial TOU schedules, nodal spot pricing (LMP), and grid demand-response rules.",
+      },
+      {
+        title: "Cluster hardware & cooling topology",
+        desc: "Match actual GPU architectures, onboarding ramps, cold-plate DLC, air, or immersion loops, and chilled-water TES.",
+      },
+      {
+        title: "Policy compliance & custom reports",
+        desc: "Tailor green-power direct-connection thresholds, energy-review carbon accounting, and exportable feasibility reports.",
+      },
+    ],
+    showcaseTitle: "Visual simulation capabilities",
     showcaseLead:
-      "Inspect 15-minute source-load balance, annual 8,760-hour policy compliance, 1Hz AI burst damping, and PV × BESS sizing heatmaps. Sign in to run live scenarios and export CSVs & feasibility reports.",
+      "Real screenshots from deployed customer workspaces covering 15-minute source-load dispatch, 8,760h compliance, 1Hz transient damping, and capacity sizing.",
     learnMore: "Read technical doc →",
-    docsSectionTitle: "Architecture & technical documentation",
+    docsSectionTitle: "Open engineering documentation",
     docsSectionLead:
-      "Every physical equation, cooling curve, dispatch constraint, and policy threshold is documented openly for engineers and AI agents.",
-    bottomCtaTitle: "Ready to model your AI data center power & green-direct plan?",
+      "Every physical model, cooling curve, optimization constraint, and policy formula is documented openly for engineers and AI agents.",
+    bottomCtaTitle: "Ready for a tailored AIDCSim workspace for your project?",
     bottomCtaLead:
-      "Includes Changzhou 7.5 MW, 30 MW regional hub, and 100 MW training campus presets with customizable IT scale, GPU hardware, cooling plant, and market tariffs.",
-    loginTitle: "Sign in to AIDCSim Studio",
-    loginLead:
-      "Access the full interactive simulator to tune workloads, cooling, PV/BESS sizing, and market dispatch, and export engineering reports.",
-    tabLogin: "Sign in",
-    tabRegister: "Create account",
-    emailLabel: "Work email",
-    emailPlaceholder: "name@company.com",
-    nameLabel: "Display name",
-    namePlaceholder: "e.g. Alex Chen",
+      "Submit an access request and our engineering team will configure your regional weather, tariff, and compliance workspace within 1 business day.",
+    loginTitle: "Customer Sign in",
+    loginLead: "Sign in with your provisioned customer account to open your tailored AIDCSim workspace.",
+    applyTitle: "Apply for a Custom Workspace",
+    applyLead:
+      "AIDCSim provisions dedicated workspaces tailored to each customer's site, tariffs, and reporting needs. Submit your project details below.",
+    tabLogin: "Customer Sign in",
+    tabApply: "Apply for Access",
+    accountLabel: "Account ID or work email",
+    accountPlaceholder: "e.g. customer or name@company.com",
     passwordLabel: "Password",
-    passwordPlaceholder: "Enter password (min 6 chars)",
-    submitLogin: "Sign in to Studio",
-    submitRegister: "Create account & Launch",
-    submitting: "Verifying…",
-    demoTitle: "Instant demo credentials",
-    demoFill: "Fill demo account",
-    demoHint: "Email demo@aidcsim.com · Password aidcsim2026 (or create your own account above)",
+    passwordPlaceholder: "Enter your password",
+    submitLogin: "Sign in to Workspace",
+    submittingLogin: "Signing in…",
+    noAccountHint: "Need a customized workspace?",
+    goApply: "Submit an application →",
+    haveAccountHint: "Already have a customer account?",
+    goLogin: "Sign in here →",
+    formName: "Full name",
+    formNamePh: "Your name",
+    formOrg: "Company / Organization",
+    formOrgPh: "e.g. AI Infrastructure Co. / Engineering Institute",
+    formEmail: "Work email",
+    formEmailPh: "name@company.com",
+    formPhone: "Phone / WeChat",
+    formPhonePh: "For onboarding & credential delivery",
+    formScale: "Target IT Power Scale",
+    formScaleOptions: [
+      { value: "", label: "Select target capacity" },
+      { value: "<10MW", label: "Under 10 MW (Edge / Enterprise AI)" },
+      { value: "10-30MW", label: "10 – 30 MW (Regional AI Hub)" },
+      { value: "30-100MW", label: "30 – 100 MW (Large Training Campus)" },
+      { value: "100-300MW", label: "100 – 300 MW (Hyperscale Cluster)" },
+      { value: ">300MW", label: "300 MW+ (GW-class Compute & Energy Base)" },
+    ],
+    formRegion: "Project region / grid",
+    formRegionPh: "e.g. Jiangsu, Inner Mongolia, Singapore, US ERCOT",
+    formNotes: "Customization & simulation requirements",
+    formNotesPh: "Cooling topology, green-direct policy rules, spot tariffs, custom reporting or integrations",
+    submitApply: "Submit Application",
+    submittingApply: "Submitting…",
+    applySuccessTitle: "Application Submitted",
     backHome: "← Back to Home",
     viewDocs: "Browse Docs",
     features: [
       {
         tag: "Thermal Coupling · Source-Grid-Load",
-        title: "IT load, cooling COP, dynamic PUE, and TOU dispatch in one view",
-        desc: "GPU workload profiles drive cold-plate DLC, air, or immersion cooling heat rejection against ambient wet-bulb temperatures, co-optimizing PV, BESS, and chilled-water TES under Jiangsu's midday solar-valley tariffs.",
+        title: "IT load, cooling COP, dynamic PUE, and tariff dispatch in one view",
+        desc: "GPU workload profiles drive cold-plate DLC, air, or immersion cooling heat rejection against local wet-bulb temperatures, co-optimizing PV, wind, BESS, and chilled-water TES under TOU or spot markets.",
         shot: "/shots/source-balance.png",
         alt: "Cooling PUE and source-load-storage balance charts",
         href: "/en/docs/cooling/",
       },
       {
-        tag: "Energy Review · NDRC No. 650",
-        title: "Full 8,760-hour green-direct compliance & dual-high verification",
-        desc: "Automatically verifies NDRC No. 650 thresholds (self-use >=60%, green share >=30%/35%, grid export <=20%) alongside GB/T 2589 equivalent/primary standard coal, review jurisdiction, carbon abatement, and 15-year IRR.",
+        tag: "Annual 8760h · Compliance",
+        title: "Full 8,760-hour renewable compliance & energy-review accounting",
+        desc: "Verifies green-power self-use, renewable load share, grid export caps, standard coal consumption, carbon abatement, and lifecycle IRR across a full weather year.",
         shot: "/shots/annual-compliance.png",
-        alt: "Annual 8760h compliance and GB/T 2589 review dashboard",
+        alt: "Annual 8760h compliance and review dashboard",
         href: "/en/docs/compliance/",
       },
       {
         tag: "Grid DR · 1Hz Micro-Transients",
         title: "VPP peak-shaving decomposition & 1Hz LLM training ramp damping",
-        desc: "Breaks grid demand response into flexible IT shedding, cooling PUE amplification, TES discharge, and BESS support, while simulating 1Hz AllReduce/checkpoint power swings and BESS ramp-rate smoothing.",
+        desc: "Breaks grid demand response into flexible IT shedding, cooling PUE amplification, TES discharge, and BESS support, while simulating 1Hz AllReduce/checkpoint power swings and BESS smoothing.",
         shot: "/shots/dr-transients.png",
         alt: "Demand response decomposition and 1Hz AI transient damping charts",
         href: "/en/docs/dispatch/",
       },
       {
         tag: "Capacity Sizing · Pareto Frontier",
-        title: "49-point 8,760h PV × BESS capacity sweep & feasible region",
-        desc: "Sweeps 49 PV (MWp) and BESS (MWh) combinations across 8,760 hours to map LCOE and green-share heatmaps, highlighting the lowest-cost 2025 and 2030 No. 650 compliant sizing points for one-click application.",
+        title: "Multi-point 8,760h PV × BESS sizing sweep & feasible region",
+        desc: "Sweeps PV and BESS capacity combinations across 8,760 hours to map LCOE and green-share heatmaps, pinpointing lowest-cost compliant sizing points.",
         shot: "/shots/sizing-frontier.png",
         alt: "PV and BESS capacity sizing frontier heatmaps",
         href: "/en/docs/dispatch/",
@@ -274,7 +361,7 @@ function shell({ at, release, lang, path, title, description, body, menu, twin =
 <a href="${localize("/releases/", lang)}"${isReleases ? ' aria-current="page"' : ""}>${t.releases}</a>
 </nav>
 </div>
-<div class="actions-top"><a class="btn btn-primary launch-top" href="${loginPath(lang)}">${t.launch}</a><span class="lang" role="group" aria-label="语言 / Language">${switcher}</span>
+<div class="actions-top"><a class="btn launch-top" href="${applyPath(lang)}">${t.applyAccess}</a><a class="btn btn-primary launch-top" href="${loginPath(lang)}">${t.launch}</a><span class="lang" role="group" aria-label="语言 / Language">${switcher}</span>
 ${menu ? `<details class="menu"><summary>${t.menu}</summary><nav aria-label="${t.menu}"><ul>${menu}</ul></nav></details>` : ""}</div>
 </header>
 ${body}
@@ -290,7 +377,7 @@ function footer(lang) {
 <div><a href="${l("/")}" class="brand">${mark}<span>AIDC<b>Sim</b></span></a><p>${t.tagline}</p></div>
 <nav aria-label="${t.docs}"><h2>${t.docs}</h2><ul><li><a href="${l("/docs/")}">${t.overview}</a></li><li><a href="${l("/docs/workloads/")}">${t.workloads}</a></li><li><a href="${l("/docs/cooling/")}">${t.cooling}</a></li><li><a href="${l("/docs/dispatch/")}">${t.dispatch}</a></li><li><a href="${l("/docs/compliance/")}">${t.compliance}</a></li></ul></nav>
 <nav aria-label="${t.forAgents}"><h2>${t.forAgents}</h2><ul><li><a href="/skill.md">skill.md</a></li><li><a href="/llms.txt">llms.txt</a></li><li><a href="/llms-full.txt">llms-full.txt</a></li><li><a href="/releases.md">releases.md</a></li></ul></nav>
-<nav aria-label="${t.project}"><h2>${t.project}</h2><ul><li><a href="${loginPath(lang)}">${t.launch}</a></li><li><a href="${l("/docs/self-host/")}">${t.selfHost}</a></li><li><a href="${githubUrl}">${t.github} ↗</a></li><li><a href="mailto:${contactEmail}">${contactEmail}</a></li></ul></nav>
+<nav aria-label="${t.project}"><h2>${t.project}</h2><ul><li><a href="${loginPath(lang)}">${t.customerLogin}</a></li><li><a href="${applyPath(lang)}">${t.applyAccess}</a></li><li><a href="${l("/docs/self-host/")}">${t.selfHost}</a></li><li><a href="mailto:${contactEmail}">${contactEmail}</a></li></ul></nav>
 </div><div class="colophon"><p>© ${new Date().getFullYear()} AIDCSim${t.rights}</p></div></footer>`;
 }
 
@@ -304,7 +391,7 @@ function sidebar(docs, doc, lang) {
       (g) => `<li><h2>${esc(g)}</h2><ul>${docs.filter((d) => d.group === g).map(link).join("")}</ul></li>`,
     ),
     `<li><h2>${ui[lang].releases}</h2><ul>${link({ path: "/releases/", title: ui[lang].releaseNotes })}</ul></li>`,
-    `<li><h2>${ui[lang].project}</h2><ul><li><a href="${loginPath(lang)}"><span>${ui[lang].launch}</span><span class="ext-arrow" aria-hidden="true">→</span></a></li><li><a href="${githubUrl}"><span>GitHub</span><span class="ext-arrow" aria-hidden="true">↗</span></a></li></ul></li>`,
+    `<li><h2>${ui[lang].project}</h2><ul><li><a href="${loginPath(lang)}"><span>${ui[lang].customerLogin}</span><span class="ext-arrow" aria-hidden="true">→</span></a></li><li><a href="${applyPath(lang)}"><span>${ui[lang].applyAccess}</span><span class="ext-arrow" aria-hidden="true">→</span></a></li><li><a href="${githubUrl}"><span>GitHub</span><span class="ext-arrow" aria-hidden="true">↗</span></a></li></ul></li>`,
   ].join("");
 }
 
@@ -314,11 +401,17 @@ export function homePage({ at, release, lang, docs }) {
   const t = ui[lang];
   const l = (p) => localize(p, lang);
   const mobileMenu = [
-    `<li><a href="${loginPath(lang)}">${t.launch}</a></li>`,
+    `<li><a href="${loginPath(lang)}">${t.customerLogin}</a></li>`,
+    `<li><a href="${applyPath(lang)}">${t.applyAccess}</a></li>`,
     `<li><a href="${l("/docs/")}">${t.docs}</a></li>`,
     `<li><a href="${l("/releases/")}">${t.releases}</a></li>`,
-    `<li><a href="${githubUrl}">GitHub ↗</a></li>`,
   ].join("");
+
+  const tenantCards = t.tenantCards
+    .map(
+      (c) => `<div class="tenant-card"><h3>${esc(c.title)}</h3><p>${esc(c.desc)}</p></div>`,
+    )
+    .join("\n");
 
   const showcaseItems = t.features
     .map(
@@ -350,7 +443,8 @@ export function homePage({ at, release, lang, docs }) {
 <h1>${esc(t.heroHeadline)}</h1>
 <p class="lead">${esc(t.heroLead)}</p>
 <div class="cta cta-center">
-<a class="btn btn-primary btn-lg" href="${loginPath(lang)}">${esc(t.openApp)}</a>
+<a class="btn btn-primary btn-lg" href="${applyPath(lang)}">${esc(t.applyWorkspace)}</a>
+<a class="btn btn-lg" href="${loginPath(lang)}">${esc(t.customerLogin)}</a>
 <a class="btn btn-lg" href="${l("/docs/")}">${esc(t.readDocs)}</a>
 </div>
 <div class="hero-pills hero-pills-center" aria-label="${esc(t.capabilitiesLabel)}">
@@ -363,11 +457,21 @@ export function homePage({ at, release, lang, docs }) {
 <div class="shot-chrome">
 <span class="chrome-dots" aria-hidden="true"><i></i><i></i><i></i></span>
 <span class="chrome-url">aidcsim.com/app</span>
-<a class="chrome-go" href="${loginPath(lang)}">${esc(t.launch)} →</a>
+<a class="chrome-go" href="${loginPath(lang)}">${esc(t.customerLogin)} →</a>
 </div>
 <img src="/shots/hero-typical.png" alt="${esc(t.heroShotCaption)}" width="1440" height="856" fetchpriority="high">
 <figcaption>${esc(t.heroShotCaption)}</figcaption>
 </figure>
+</section>
+
+<section class="landing-section landing-section-alt">
+<div class="section-head">
+<h2>${esc(t.tenantSectionTitle)}</h2>
+<p class="lead">${esc(t.tenantSectionLead)}</p>
+</div>
+<div class="tenant-grid">
+${tenantCards}
+</div>
 </section>
 
 <section class="landing-section">
@@ -397,8 +501,8 @@ ${docCards}
 <p>${esc(t.bottomCtaLead)}</p>
 </div>
 <div class="cta">
-<a class="btn btn-primary btn-lg" href="${loginPath(lang)}">${esc(t.openApp)}</a>
-<a class="btn btn-lg" href="${l("/docs/self-host/")}">${esc(t.selfHost)}</a>
+<a class="btn btn-primary btn-lg" href="${applyPath(lang)}">${esc(t.applyWorkspace)}</a>
+<a class="btn btn-lg" href="${loginPath(lang)}">${esc(t.customerLogin)}</a>
 </div>
 </div>
 </section>
@@ -410,7 +514,7 @@ ${footer(lang)}
     release,
     lang,
     path: "/",
-    title: lang === "zh" ? "AIDCSim · AI 算力中心算电协同与负荷仿真平台" : "AIDCSim · AI Data Center Power & Green-Direct Simulator",
+    title: lang === "zh" ? "AIDCSim · AI 算力中心算电协同仿真平台" : "AIDCSim · AI Data Center Power & Thermal Co-Simulator",
     description: t.heroLead,
     body,
     menu: mobileMenu,
@@ -422,8 +526,8 @@ export function loginPage({ at, release, lang }) {
   const l = (p) => localize(p, lang);
   const mobileMenu = [
     `<li><a href="${l("/")}">${t.home}</a></li>`,
+    `<li><a href="${applyPath(lang)}">${t.applyAccess}</a></li>`,
     `<li><a href="${l("/docs/")}">${t.docs}</a></li>`,
-    `<li><a href="${l("/releases/")}">${t.releases}</a></li>`,
   ].join("");
 
   const body = `<main id="main" tabindex="-1" class="frame frame-full">
@@ -436,34 +540,27 @@ export function loginPage({ at, release, lang }) {
 <p class="auth-lead">${esc(t.loginLead)}</p>
 </div>
 
-<div class="auth-tabs" role="tablist">
-<button type="button" class="auth-tab" role="tab" data-mode="login" aria-selected="true">${esc(t.tabLogin)}</button>
-<button type="button" class="auth-tab" role="tab" data-mode="register" aria-selected="false">${esc(t.tabRegister)}</button>
+<div class="auth-tabs" role="navigation" aria-label="Auth navigation">
+<a class="auth-tab" href="${loginPath(lang)}" aria-current="page">${esc(t.tabLogin)}</a>
+<a class="auth-tab" href="${applyPath(lang)}">${esc(t.tabApply)}</a>
 </div>
 
-<form id="auth-form" class="auth-form" novalidate>
-<div class="field field-name" hidden>
-<label for="auth-name">${esc(t.nameLabel)}</label>
-<input id="auth-name" name="name" type="text" autocomplete="name" placeholder="${esc(t.namePlaceholder)}">
+<form id="login-form" class="auth-form" novalidate>
+<div class="field">
+<label for="login-account">${esc(t.accountLabel)}</label>
+<input id="login-account" name="account" type="text" required autocomplete="username" placeholder="${esc(t.accountPlaceholder)}">
 </div>
 <div class="field">
-<label for="auth-email">${esc(t.emailLabel)}</label>
-<input id="auth-email" name="email" type="email" required autocomplete="email" placeholder="${esc(t.emailPlaceholder)}">
+<label for="login-password">${esc(t.passwordLabel)}</label>
+<input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="${esc(t.passwordPlaceholder)}">
 </div>
-<div class="field">
-<label for="auth-password">${esc(t.passwordLabel)}</label>
-<input id="auth-password" name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="${esc(t.passwordPlaceholder)}">
-</div>
-<p id="auth-error" class="auth-error" role="alert" hidden></p>
-<button id="auth-submit" type="submit" class="btn btn-primary btn-lg auth-submit">${esc(t.submitLogin)}</button>
+<p id="login-error" class="auth-error" role="alert" hidden></p>
+<button id="login-submit" type="submit" class="btn btn-primary btn-lg auth-submit">${esc(t.submitLogin)}</button>
 </form>
 
-<div class="auth-demo">
-<div class="auth-demo-row">
-<strong>${esc(t.demoTitle)}</strong>
-<button type="button" id="fill-demo" class="btn auth-demo-btn">${esc(t.demoFill)}</button>
-</div>
-<p>${esc(t.demoHint)}</p>
+<div class="auth-switch">
+<span>${esc(t.noAccountHint)}</span>
+<a href="${applyPath(lang)}">${esc(t.goApply)}</a>
 </div>
 
 <div class="auth-links">
@@ -478,61 +575,30 @@ ${footer(lang)}
   const extraScript = `<script>
 (() => {
   const lang = ${JSON.stringify(lang)};
-  const labels = {
-    login: ${JSON.stringify(t.submitLogin)},
-    register: ${JSON.stringify(t.submitRegister)},
-    submitting: ${JSON.stringify(t.submitting)},
-    netErr: ${JSON.stringify(lang === "zh" ? "网络请求失败，请稍后重试。" : "Network error, please try again.")}
-  };
-  let mode = "login";
-  const form = document.getElementById("auth-form");
-  const nameField = form.querySelector(".field-name");
-  const nameInput = document.getElementById("auth-name");
-  const emailInput = document.getElementById("auth-email");
-  const passInput = document.getElementById("auth-password");
-  const errEl = document.getElementById("auth-error");
-  const submitBtn = document.getElementById("auth-submit");
-  const tabs = document.querySelectorAll(".auth-tab");
-
-  function setMode(next) {
-    mode = next;
-    tabs.forEach((b) => b.setAttribute("aria-selected", b.dataset.mode === mode ? "true" : "false"));
-    nameField.hidden = mode !== "register";
-    passInput.setAttribute("autocomplete", mode === "register" ? "new-password" : "current-password");
-    submitBtn.textContent = labels[mode];
-    errEl.hidden = true;
-  }
-  tabs.forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
-
-  document.getElementById("fill-demo").addEventListener("click", () => {
-    setMode("login");
-    emailInput.value = "demo@aidcsim.com";
-    passInput.value = "aidcsim2026";
-    errEl.hidden = true;
-    submitBtn.focus();
-  });
+  const idleText = ${JSON.stringify(t.submitLogin)};
+  const busyText = ${JSON.stringify(t.submittingLogin)};
+  const netErr = ${JSON.stringify(lang === "zh" ? "网络请求失败，请稍后重试。" : "Network error, please try again.")};
+  const form = document.getElementById("login-form");
+  const accountInput = document.getElementById("login-account");
+  const passInput = document.getElementById("login-password");
+  const errEl = document.getElementById("login-error");
+  const submitBtn = document.getElementById("login-submit");
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     errEl.hidden = true;
     submitBtn.disabled = true;
-    submitBtn.textContent = labels.submitting;
+    submitBtn.textContent = busyText;
     try {
-      const endpoint = mode === "register" ? "/api/auth/register" : "/api/auth/login";
-      const payload = {
-        email: emailInput.value.trim(),
-        password: passInput.value,
-        ...(mode === "register" ? { name: nameInput.value.trim() } : {}),
-      };
-      const res = await fetch(endpoint, {
+      const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ account: accountInput.value.trim(), password: passInput.value }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        errEl.textContent = (lang === "zh" ? data.message_zh : data.message_en) || data.error || labels.netErr;
+        errEl.textContent = (lang === "zh" ? data.message_zh : data.message_en) || data.error || netErr;
         errEl.hidden = false;
         return;
       }
@@ -541,11 +607,11 @@ ${footer(lang)}
       const target = next && next.startsWith("/") && !next.startsWith("//") ? next : "/app";
       location.href = target;
     } catch {
-      errEl.textContent = labels.netErr;
+      errEl.textContent = netErr;
       errEl.hidden = false;
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = labels[mode];
+      submitBtn.textContent = idleText;
     }
   });
 })();
@@ -558,6 +624,155 @@ ${footer(lang)}
     path: "/login/",
     title: t.loginTitle,
     description: t.loginLead,
+    body,
+    menu: mobileMenu,
+    extraScript,
+  });
+}
+
+export function applyPage({ at, release, lang }) {
+  const t = ui[lang];
+  const l = (p) => localize(p, lang);
+  const mobileMenu = [
+    `<li><a href="${l("/")}">${t.home}</a></li>`,
+    `<li><a href="${loginPath(lang)}">${t.customerLogin}</a></li>`,
+    `<li><a href="${l("/docs/")}">${t.docs}</a></li>`,
+  ].join("");
+
+  const scaleOptions = t.formScaleOptions
+    .map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`)
+    .join("");
+
+  const body = `<main id="main" tabindex="-1" class="frame frame-full">
+<div class="inset auth-inset">
+<div class="auth-wrap">
+<div class="auth-card auth-card-wide">
+<div class="auth-head">
+<a class="brand auth-brand" href="${l("/")}" aria-label="AIDCSim">${mark}<span>AIDC<b>Sim</b></span></a>
+<h1>${esc(t.applyTitle)}</h1>
+<p class="auth-lead">${esc(t.applyLead)}</p>
+</div>
+
+<div class="auth-tabs" role="navigation" aria-label="Auth navigation">
+<a class="auth-tab" href="${loginPath(lang)}">${esc(t.tabLogin)}</a>
+<a class="auth-tab" href="${applyPath(lang)}" aria-current="page">${esc(t.tabApply)}</a>
+</div>
+
+<div id="apply-success" class="auth-success" role="status" hidden>
+<strong>${esc(t.applySuccessTitle)}</strong>
+<p id="apply-success-msg"></p>
+<div class="cta"><a class="btn btn-primary" href="${l("/")}">${esc(t.home)}</a><a class="btn" href="${l("/docs/")}">${esc(t.viewDocs)}</a></div>
+</div>
+
+<form id="apply-form" class="auth-form" novalidate>
+<div class="field-row">
+<div class="field">
+<label for="apply-name">${esc(t.formName)} *</label>
+<input id="apply-name" name="name" type="text" required autocomplete="name" placeholder="${esc(t.formNamePh)}">
+</div>
+<div class="field">
+<label for="apply-org">${esc(t.formOrg)} *</label>
+<input id="apply-org" name="organization" type="text" required autocomplete="organization" placeholder="${esc(t.formOrgPh)}">
+</div>
+</div>
+
+<div class="field-row">
+<div class="field">
+<label for="apply-email">${esc(t.formEmail)} *</label>
+<input id="apply-email" name="email" type="email" required autocomplete="email" placeholder="${esc(t.formEmailPh)}">
+</div>
+<div class="field">
+<label for="apply-phone">${esc(t.formPhone)} *</label>
+<input id="apply-phone" name="phone" type="text" required autocomplete="tel" placeholder="${esc(t.formPhonePh)}">
+</div>
+</div>
+
+<div class="field-row">
+<div class="field">
+<label for="apply-scale">${esc(t.formScale)} *</label>
+<select id="apply-scale" name="scale_mw" required>${scaleOptions}</select>
+</div>
+<div class="field">
+<label for="apply-region">${esc(t.formRegion)}</label>
+<input id="apply-region" name="region" type="text" placeholder="${esc(t.formRegionPh)}">
+</div>
+</div>
+
+<div class="field">
+<label for="apply-notes">${esc(t.formNotes)}</label>
+<textarea id="apply-notes" name="notes" rows="3" placeholder="${esc(t.formNotesPh)}"></textarea>
+</div>
+
+<p id="apply-error" class="auth-error" role="alert" hidden></p>
+<button id="apply-submit" type="submit" class="btn btn-primary btn-lg auth-submit">${esc(t.submitApply)}</button>
+</form>
+
+<div class="auth-switch">
+<span>${esc(t.haveAccountHint)}</span>
+<a href="${loginPath(lang)}">${esc(t.goLogin)}</a>
+</div>
+
+<div class="auth-links">
+<a href="${l("/")}">${esc(t.backHome)}</a>
+<a href="${l("/docs/")}">${esc(t.viewDocs)}</a>
+</div>
+</div>
+</div>
+${footer(lang)}
+</div></main>`;
+
+  const extraScript = `<script>
+(() => {
+  const lang = ${JSON.stringify(lang)};
+  const idleText = ${JSON.stringify(t.submitApply)};
+  const busyText = ${JSON.stringify(t.submittingApply)};
+  const netErr = ${JSON.stringify(lang === "zh" ? "网络提交失败，请稍后重试。" : "Network error, please try again.")};
+  const form = document.getElementById("apply-form");
+  const errEl = document.getElementById("apply-error");
+  const okBox = document.getElementById("apply-success");
+  const okMsg = document.getElementById("apply-success-msg");
+  const submitBtn = document.getElementById("apply-submit");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    errEl.hidden = true;
+    submitBtn.disabled = true;
+    submitBtn.textContent = busyText;
+    try {
+      const fd = new FormData(form);
+      const payload = Object.fromEntries(fd.entries());
+      const res = await fetch("/api/access-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errEl.textContent = (lang === "zh" ? data.message_zh : data.message_en) || data.error || netErr;
+        errEl.hidden = false;
+        return;
+      }
+      form.hidden = true;
+      okMsg.textContent = (lang === "zh" ? data.message_zh : data.message_en) || "";
+      okBox.hidden = false;
+    } catch {
+      errEl.textContent = netErr;
+      errEl.hidden = false;
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = idleText;
+    }
+  });
+})();
+</script>`;
+
+  return shell({
+    at,
+    release,
+    lang,
+    path: "/apply/",
+    title: t.applyTitle,
+    description: t.applyLead,
     body,
     menu: mobileMenu,
     extraScript,
@@ -605,7 +820,7 @@ ${
 export function notFound({ at, release }) {
   const body = `<main id="main" tabindex="-1" class="frame frame-full"><div class="inset"><div class="home"><section>
 <h1>${ui.zh.notFound} · ${ui.en.notFound}</h1><p class="lead">${ui.zh.notFoundLead}</p><p class="lead">${ui.en.notFoundLead}</p>
-<div class="cta"><a class="btn btn-primary" href="/">${ui.zh.home}</a><a class="btn" href="/docs/">${ui.zh.docs}</a><a class="btn" href="/login/">${ui.zh.launch}</a><a class="btn" href="/en/">English</a></div>
+<div class="cta"><a class="btn btn-primary" href="/">${ui.zh.home}</a><a class="btn" href="/docs/">${ui.zh.docs}</a><a class="btn" href="/login/">${ui.zh.customerLogin}</a><a class="btn" href="/apply/">${ui.zh.applyAccess}</a></div>
 </section></div>${footer("zh")}</div></main>`;
   return shell({
     at,

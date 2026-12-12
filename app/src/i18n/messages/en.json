@@ -13,7 +13,8 @@
     "navHome": "Home",
     "navDocs": "Docs",
     "signOut": "Sign out",
-    "signedInAs": "Signed in as"
+    "signedInAs": "Signed in as",
+    "loadingWorkspace": "Loading your customized workspace…"
   },
   "tabs": {
     "typical": "Typical Day Load & Dispatch",

@@ -1,4 +1,4 @@
-import { HARDWARE_PROFILES, SCENARIO_PRESETS } from "../engine/presets";
+import { HARDWARE_PROFILES } from "../engine/presets";
 import { RESEARCH_CATALOG } from "../engine/research";
 import {
   exportAnnual8760Csv,
@@ -7,6 +7,7 @@ import {
   runFullSimulation,
   runPvBessSizingFrontier,
 } from "../engine/simulator";
+import { resolveTenantWorkspace } from "../tenants/registry";
 import type {
   HardwareProfile,
   ResearchCatalog,
@@ -17,8 +18,11 @@ import type {
 } from "../types/simulation";
 
 export interface AuthUser {
+  username: string;
   email: string;
   name: string;
+  organization: string;
+  tenantId: string;
   role: string;
 }
 
@@ -41,12 +45,13 @@ export async function logoutUser(): Promise<void> {
   });
 }
 
-export async function fetchPresets(): Promise<{
+export async function fetchPresets(tenantId?: string | null): Promise<{
   presets: ScenarioPreset[];
   hardware_profiles: HardwareProfile[];
 }> {
+  const workspace = resolveTenantWorkspace(tenantId);
   return {
-    presets: SCENARIO_PRESETS,
+    presets: workspace.presets,
     hardware_profiles: Object.values(HARDWARE_PROFILES),
   };
 }
@@ -59,7 +64,6 @@ export async function runSizingOptimization(
   config: SimulationConfig,
   gridPoints = 7,
 ): Promise<SizingOptimizationResult> {
-  // Yield a macrotask so the UI spinner paints before the 49 x 8760h sweep runs.
   await new Promise((resolve) => window.setTimeout(resolve, 16));
   return runPvBessSizingFrontier(config, gridPoints);
 }

@@ -24,7 +24,13 @@ import { ResearchMethodologyView } from "./components/ResearchMethodologyView";
 import { SidebarControls } from "./components/SidebarControls";
 import { SizingOptimizerView } from "./components/SizingOptimizerView";
 import { TypicalDayView } from "./components/TypicalDayView";
+import { DEFAULT_CONFIG } from "./engine/presets";
 import { useI18n } from "./i18n";
+import {
+  type TenantWorkspace,
+  type WorkspaceTab,
+  resolveTenantWorkspace,
+} from "./tenants/registry";
 import type {
   HardwareProfile,
   ResearchCatalog,
@@ -35,64 +41,24 @@ import type {
   SizingPoint,
 } from "./types/simulation";
 
-type ActiveTab = "typical" | "annual" | "dr" | "sizing" | "research";
-
-const DEFAULT_CONFIG: SimulationConfig = {
-  it_power_mw: 7.5,
-  gpu_arch: "h100_h200",
-  onboarding_rate: 0.88,
-  cooling_type: "hybrid_dlc",
-  ups_efficiency: 0.965,
-  pretrain_share: 0.35,
-  posttrain_share: 0.2,
-  inference_share: 0.3,
-  batch_hpc_share: 0.15,
-  enable_fault_events: true,
-  flex_shift_ratio: 0.35,
-  dvfs_power_cap_ratio: 0.15,
-  seed: 42,
-  pv_capacity_mw: 20.0,
-  wind_capacity_mw: 0.0,
-  bess_power_mw: 8.0,
-  bess_energy_mwh: 24.0,
-  bess_efficiency: 0.88,
-  tes_capacity_mwh_th: 10.0,
-  market_mode: "jiangsu_tou",
-  dispatch_strategy: "joint_optimal_lp",
-  base_flat_price_cny: 0.62,
-  feed_in_tariff_cny: 0.32,
-  demand_charge_cny_kw_month: 40.0,
-  allow_grid_export: true,
-  dr_enabled: true,
-  dr_target_reduction_mw: 2.2,
-  dr_energy_subsidy_cny_kwh: 2.8,
-  dr_capacity_subsidy_cny_kw_yr: 45.0,
-  dr_events_per_year: 24,
-  typical_day: "summer_peak",
-  pue_limit: 1.25,
-  grid_carbon_factor_t_mwh: 0.5366,
-};
-
 export function App() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [workspace, setWorkspace] = useState<TenantWorkspace>(() => resolveTenantWorkspace("saidc"));
   const [presets, setPresets] = useState<ScenarioPreset[]>([]);
   const [hardwareProfiles, setHardwareProfiles] = useState<HardwareProfile[]>([]);
-  const [activePresetId, setActivePresetId] = useState<string | null>(
-    "changzhou_7_5mw_green",
-  );
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [config, setConfig] = useState<SimulationConfig>(DEFAULT_CONFIG);
   const [simResult, setSimResult] = useState<SimulationResult | null>(null);
-  const [sizingResult, setSizingResult] =
-    useState<SizingOptimizationResult | null>(null);
-  const [researchCatalog, setResearchCatalog] =
-    useState<ResearchCatalog | null>(null);
-  const [activeTab, setActiveTab] = useState<ActiveTab>("typical");
+  const [sizingResult, setSizingResult] = useState<SizingOptimizationResult | null>(null);
+  const [researchCatalog, setResearchCatalog] = useState<ResearchCatalog | null>(null);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("typical");
   const [loading, setLoading] = useState(false);
   const [sizingLoading, setSizingLoading] = useState(false);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [user, setUser] = useState<AuthUser | null>(null);
 
   const reqIdRef = useRef(0);
 
@@ -118,40 +84,58 @@ export function App() {
     }
   }, []);
 
-  // Load auth session, presets & research catalog once on boot
+  // Resolve authenticated tenant workspace, presets & research catalog on boot
   useEffect(() => {
-    void fetchCurrentUser().then((u) => {
-      if (u) {
-        setUser(u);
-      } else if (typeof window !== "undefined" && window.location.pathname.startsWith("/app")) {
-        // Redirect if session cookie expired while browsing
-        window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
-      }
-    });
-    fetchPresets()
-      .then((data) => {
-        setPresets(data.presets);
-        setHardwareProfiles(data.hardware_profiles);
-        if (data.presets.length > 0) {
-          setActivePresetId(data.presets[0].id);
-          setConfig(data.presets[0].config);
+    let active = true;
+    void fetchCurrentUser().then(async (u) => {
+      if (!active) return;
+      if (!u) {
+        if (typeof window !== "undefined" && window.location.pathname.startsWith("/app")) {
+          window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+          return;
         }
-      })
-      .catch(() => {
-        // Fallback to default config
-      });
+      }
+      const ws = resolveTenantWorkspace(u?.tenantId);
+      setUser(u);
+      setWorkspace(ws);
+      setActiveTab(ws.defaultTab);
+      const data = await fetchPresets(ws.id);
+      if (!active) return;
+      setPresets(data.presets);
+      setHardwareProfiles(data.hardware_profiles);
+      if (data.presets.length > 0) {
+        setActivePresetId(data.presets[0].id);
+        setConfig(data.presets[0].config);
+      }
+      setAuthReady(true);
+    });
     fetchResearch()
-      .then(setResearchCatalog)
+      .then((cat) => {
+        if (active) setResearchCatalog(cat);
+      })
       .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
+
+  // Keep browser tab title aligned with the active customer workspace
+  useEffect(() => {
+    if (!authReady) return;
+    document.title =
+      locale === "zh"
+        ? `${workspace.titleZh} · ${workspace.customerNameZh}`
+        : `${workspace.titleEn} · ${workspace.customerNameEn}`;
+  }, [authReady, locale, workspace]);
 
   // Debounced auto-simulation on config updates
   useEffect(() => {
+    if (!authReady) return;
     const timer = window.setTimeout(() => {
       void executeSimulation(config);
-    }, 180);
+    }, 150);
     return () => window.clearTimeout(timer);
-  }, [config, executeSimulation]);
+  }, [authReady, config, executeSimulation]);
 
   const handlePatchConfig = (patch: Partial<SimulationConfig>) => {
     setActivePresetId(null);
@@ -202,17 +186,27 @@ export function App() {
     }
   };
 
-  const tabs: Array<{ id: ActiveTab; label: string; icon: typeof Activity }> = [
+  if (!authReady) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">
+        {t("app.loadingWorkspace")}
+      </div>
+    );
+  }
+
+  const allTabs: Array<{ id: WorkspaceTab; label: string; icon: typeof Activity }> = [
     { id: "typical", label: t("tabs.typical"), icon: Activity },
     { id: "annual", label: t("tabs.annual"), icon: BarChart3 },
     { id: "dr", label: t("tabs.dr"), icon: Sliders },
     { id: "sizing", label: t("tabs.sizing"), icon: Compass },
     { id: "research", label: t("tabs.research"), icon: BookOpen },
   ];
+  const tabs = allTabs.filter((tab) => workspace.enabledTabs.includes(tab.id));
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <Header
+        workspace={workspace}
         presets={presets}
         activePresetId={activePresetId}
         onSelectPreset={handleSelectPreset}
@@ -246,7 +240,6 @@ export function App() {
 
           {simResult && <KpiStrip kpis={simResult.kpis} />}
 
-          {/* Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-200 pb-2">
             {tabs.map(({ id, label, icon: Icon }) => {
               const active = activeTab === id;
@@ -276,13 +269,9 @@ export function App() {
             />
           )}
 
-          {simResult && activeTab === "annual" && (
-            <AnnualComplianceView sim={simResult} />
-          )}
+          {simResult && activeTab === "annual" && <AnnualComplianceView sim={simResult} />}
 
-          {simResult && activeTab === "dr" && (
-            <DemandResponseView sim={simResult} />
-          )}
+          {simResult && activeTab === "dr" && <DemandResponseView sim={simResult} />}
 
           {activeTab === "sizing" && (
             <SizingOptimizerView
@@ -294,9 +283,7 @@ export function App() {
             />
           )}
 
-          {activeTab === "research" && (
-            <ResearchMethodologyView catalog={researchCatalog} />
-          )}
+          {activeTab === "research" && <ResearchMethodologyView catalog={researchCatalog} />}
         </main>
       </div>
     </div>

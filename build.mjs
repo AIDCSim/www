@@ -9,6 +9,7 @@ import { Marked } from "marked";
 import { parse as parseYaml } from "yaml";
 import { diagramFigure, diagramTitle } from "./src/diagram.mjs";
 import {
+  applyPage,
   docPage,
   githubUrl,
   homePage,
@@ -191,10 +192,15 @@ for (const [lang, list] of Object.entries(docsByLang)) {
   write(`${homeRoute.slice(1)}index.html`, homePage({ at, release: release[lang], lang, docs: list }));
   routes.push(homeRoute);
 
-  // Independent Login / Register Page (/login/ for zh, /en/login/ for en)
+  // Customer Login Page (/login/ for zh, /en/login/ for en)
   const loginRoute = localize("/login/", lang);
   write(`${loginRoute.slice(1)}index.html`, loginPage({ at, release: release[lang], lang }));
   routes.push(loginRoute);
+
+  // Enterprise Application Form Page (/apply/ for zh, /en/apply/ for en)
+  const applyRoute = localize("/apply/", lang);
+  write(`${applyRoute.slice(1)}index.html`, applyPage({ at, release: release[lang], lang }));
+  routes.push(applyRoute);
 
   // Documentation pages under /docs/ (zh) and /en/docs/ (en)
   for (const doc of list) {

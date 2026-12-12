@@ -304,6 +304,11 @@ td code, th code { white-space: nowrap; overflow-wrap: normal; }
 .shot-card { border: 1px solid var(--border); border-radius: 0.75rem; overflow: hidden; background: #fff; box-shadow: 0 12px 30px -16px #0b111e2b; }
 .shot-card img { width: 100%; height: auto; display: block; }
 
+.tenant-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.tenant-card { padding: 1.35rem 1.4rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--background); }
+.tenant-card h3 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
+.tenant-card p { margin: 0.55rem 0 0; font-size: 14px; line-height: 1.65; color: var(--muted-foreground); }
+
 .docs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .doc-card { display: block; padding: 1.25rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--background); color: var(--foreground); text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
 .doc-card:hover { border-color: color-mix(in oklab, var(--primary) 50%, var(--border)); transform: translateY(-2px); }
@@ -319,27 +324,34 @@ td code, th code { white-space: nowrap; overflow-wrap: normal; }
 .auth-inset { display: flex; flex-direction: column; justify-content: space-between; min-height: calc(100dvh - var(--header) - 0.5rem); }
 .auth-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 3rem 1.25rem; }
 .auth-card { width: 100%; max-width: 26.5rem; padding: 2rem; border: 1px solid var(--border); border-radius: 0.875rem; background: var(--background); box-shadow: 0 16px 40px -24px #0b111e2b; }
+.auth-card-wide { max-width: 36rem; }
 .auth-head { text-align: center; }
 .auth-brand { justify-content: center; margin-bottom: 1rem; font-size: 17px; }
 .auth-head h1 { margin: 0; font-size: 1.4rem; font-weight: 650; letter-spacing: -0.02em; }
 .auth-lead { margin: 0.5rem 0 0; font-size: 13.5px; line-height: 1.55; color: var(--muted-foreground); }
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 1.5rem; padding: 4px; border-radius: 0.625rem; background: var(--muted); }
-.auth-tab { border: 0; border-radius: 0.45rem; padding: 0.5rem; background: transparent; color: var(--muted-foreground); font: 500 13.5px var(--sans); cursor: pointer; }
-.auth-tab[aria-selected="true"] { background: var(--background); color: var(--foreground); box-shadow: 0 1px 3px #00000014; }
+.auth-tab { display: block; text-align: center; text-decoration: none; border: 0; border-radius: 0.45rem; padding: 0.5rem; background: transparent; color: var(--muted-foreground); font: 500 13.5px var(--sans); cursor: pointer; }
+.auth-tab[aria-current="page"] { background: var(--background); color: var(--foreground); box-shadow: 0 1px 3px #00000014; }
 .auth-form { display: grid; gap: 1rem; margin-top: 1.25rem; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
 .field { display: grid; gap: 0.35rem; }
 .field label { font-size: 13px; font-weight: 500; color: var(--foreground); }
-.field input { width: 100%; height: 2.5rem; padding: 0 0.75rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--background); color: var(--foreground); font: 400 14px var(--sans); }
-.field input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 18%, transparent); }
+.field input, .field select, .field textarea { width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--background); color: var(--foreground); font: 400 14px var(--sans); }
+.field input, .field select { height: 2.5rem; }
+.field textarea { resize: vertical; min-height: 5.25rem; line-height: 1.5; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 18%, transparent); }
 .auth-error { margin: 0; padding: 0.6rem 0.75rem; border-radius: 0.5rem; background: color-mix(in oklab, #e11d48 10%, var(--background)); border: 1px solid color-mix(in oklab, #e11d48 35%, var(--border)); color: #be123c; font-size: 13px; }
+.auth-success { margin-top: 1.25rem; padding: 1.15rem 1.25rem; border-radius: 0.625rem; background: color-mix(in oklab, var(--primary) 10%, var(--background)); border: 1px solid color-mix(in oklab, var(--primary) 35%, var(--border)); }
+.auth-success strong { display: block; font-size: 15px; color: var(--primary); }
+.auth-success p { margin: 0.45rem 0 0; font-size: 13.5px; line-height: 1.6; color: var(--foreground); }
+.auth-success .cta { margin-top: 1rem; }
 @media (prefers-color-scheme: dark) {
   .auth-error { color: #fda4af; }
 }
 .auth-submit { width: 100%; margin-top: 0.25rem; }
-.auth-demo { margin-top: 1.35rem; padding: 0.85rem 1rem; border: 1px dashed var(--border); border-radius: 0.625rem; background: var(--code-bg); }
-.auth-demo-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 13px; }
-.auth-demo-btn { height: 1.75rem; padding: 0 0.65rem; font-size: 12px; }
-.auth-demo p { margin: 0.45rem 0 0; font-size: 12px; color: var(--muted-foreground); line-height: 1.5; }
+.auth-switch { display: flex; align-items: center; justify-content: center; gap: 0.4rem; margin-top: 1.15rem; font-size: 13px; color: var(--muted-foreground); }
+.auth-switch a { font-weight: 500; text-decoration: none; }
+.auth-switch a:hover { text-decoration: underline; }
 .auth-links { display: flex; justify-content: space-between; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); font-size: 13px; }
 .auth-links a { color: var(--muted-foreground); text-decoration: none; }
 .auth-links a:hover { color: var(--foreground); }
@@ -368,6 +380,7 @@ td code, th code { white-space: nowrap; overflow-wrap: normal; }
   .rail li:nth-child(3)::before { right: 50%; }
   .showcase-item { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .showcase-rev .showcase-copy, .showcase-rev .showcase-media { order: initial; }
+  .tenant-grid { grid-template-columns: minmax(0, 1fr); }
   .docs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .footer-grid { grid-template-columns: 1fr 1fr; }
 }
@@ -378,6 +391,7 @@ td code, th code { white-space: nowrap; overflow-wrap: normal; }
   .landing-hero { padding: 2.25rem 1rem 1.75rem; }
   .landing-section { padding: 2.75rem 1rem; }
   .docs-grid { grid-template-columns: minmax(0, 1fr); }
+  .field-row { grid-template-columns: minmax(0, 1fr); }
   .cta-band { padding: 1.5rem 1.25rem; }
   .auth-card { padding: 1.5rem 1.25rem; }
   .doc h1 { font-size: 1.5rem; }

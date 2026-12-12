@@ -13,7 +13,8 @@
     "navHome": "官网首页",
     "navDocs": "技术文档",
     "signOut": "退出登录",
-    "signedInAs": "当前账号"
+    "signedInAs": "当前账号",
+    "loadingWorkspace": "正在加载专属客户工作台…"
   },
   "tabs": {
     "typical": "典型日负荷与源荷平衡",

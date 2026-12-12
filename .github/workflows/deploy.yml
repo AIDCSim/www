@@ -38,7 +38,7 @@ jobs:
           npm exec -- wrangler deploy
       - name: verify live endpoints
         run: |
-          for url in "https://aidcsim.com/" "https://aidcsim.com/docs/" "https://aidcsim.com/login/" "https://aidcsim.com/en/" "https://aidcsim.com/llms.txt"; do
+          for url in "https://aidcsim.com/" "https://aidcsim.com/docs/" "https://aidcsim.com/login/" "https://aidcsim.com/apply/" "https://aidcsim.com/en/" "https://aidcsim.com/llms.txt"; do
             for i in $(seq 1 12); do
               code=$(curl -sS -o /dev/null -w "%{http_code}" "$url" || true)
               if [ "$code" = "200" ]; then

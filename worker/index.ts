@@ -4,32 +4,51 @@ export interface Env {
   ASSETS: Fetcher;
   AUTH_SECRET?: string;
   AUTH_USERS_JSON?: string;
+  APPLICATION_WEBHOOK_URL?: string;
 }
 
 interface SessionPayload {
   sub: string;
+  username: string;
+  email: string;
   name: string;
+  organization: string;
+  tenantId: string;
   role: string;
   iat: number;
   exp: number;
 }
 
-interface StoredUser {
+interface CustomerAccount {
+  username: string;
+  aliases: string[];
   email: string;
   name: string;
+  organization: string;
+  tenantId: string;
   role: string;
-  salt: string;
-  hash: string;
+  salt?: string;
+  hash?: string;
+  password?: string; // only used when provided via Cloudflare Secret AUTH_USERS_JSON
 }
 
 const SESSION_COOKIE = "aidcsim_session";
-const USERS_COOKIE = "aidcsim_users";
 const SESSION_TTL_SEC = 60 * 60 * 24 * 7; // 7 days
 const DEFAULT_FALLBACK_SECRET = "aidcsim-edge-session-v1-4c9a2e71f8b60d3a5e9c1b7f2a4d8e60";
 
-const BUILTIN_USERS: Array<{ email: string; password: string; name: string; role: string }> = [
-  { email: "demo@aidcsim.com", password: "aidcsim2026", name: "演示工程师", role: "demo" },
-  { email: "admin@aidcsim.com", password: "aidcsim2026", name: "管理员", role: "admin" },
+// Provisioned customer tenants (only salted PBKDF2-SHA256 hashes are stored in source).
+const PROVISIONED_CUSTOMERS: CustomerAccount[] = [
+  {
+    username: "saidc",
+    aliases: ["saidc", "saidc@s-aidc.com", "saidc@aidcsim.com"],
+    email: "saidc@aidcsim.com",
+    name: "SAIDC 工程团队",
+    organization: "SAIDC",
+    tenantId: "saidc",
+    role: "customer",
+    salt: "idPtEXXvrQjmpR_SyyCsaA",
+    hash: "vmknYv6BHaxDj2PccovbjDo0ugPryhyNs3HJmFIKh-M",
+  },
 ];
 
 const enc = new TextEncoder();
@@ -95,18 +114,17 @@ async function verifyJson<T>(token: string, secret: string): Promise<T | null> {
   }
 }
 
-async function hashPassword(password: string, saltB64?: string): Promise<{ salt: string; hash: string }> {
-  const saltBytes = saltB64 ? fromBase64Url(saltB64) ?? crypto.getRandomValues(new Uint8Array(16)) : crypto.getRandomValues(new Uint8Array(16));
+async function verifyPbkdf2(password: string, saltB64: string, hashB64: string): Promise<boolean> {
+  const saltBytes = fromBase64Url(saltB64);
+  const expected = fromBase64Url(hashB64);
+  if (!saltBytes || !expected) return false;
   const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
     { name: "PBKDF2", salt: saltBytes, iterations: 100_000, hash: "SHA-256" },
     keyMaterial,
     256,
   );
-  return {
-    salt: toBase64Url(saltBytes),
-    hash: toBase64Url(new Uint8Array(bits)),
-  };
+  return timingSafeEqual(new Uint8Array(bits), expected);
 }
 
 function parseCookies(cookieHeader: string | null): Record<string, string> {
@@ -139,26 +157,28 @@ function getSecret(env: Env): string {
   return env.AUTH_SECRET && env.AUTH_SECRET.length >= 16 ? env.AUTH_SECRET : DEFAULT_FALLBACK_SECRET;
 }
 
-function getStaticUsers(env: Env): Array<{ email: string; password: string; name: string; role: string }> {
-  const list = [...BUILTIN_USERS];
+function getAllCustomers(env: Env): CustomerAccount[] {
+  const list: CustomerAccount[] = [...PROVISIONED_CUSTOMERS];
   if (env.AUTH_USERS_JSON) {
     try {
-      const parsed = JSON.parse(env.AUTH_USERS_JSON) as Array<{
-        email: string;
-        password: string;
-        name?: string;
-        role?: string;
-      }>;
+      const parsed = JSON.parse(env.AUTH_USERS_JSON) as Array<Partial<CustomerAccount>>;
       if (Array.isArray(parsed)) {
         for (const u of parsed) {
-          if (u?.email && u?.password) {
-            list.push({
-              email: u.email.trim().toLowerCase(),
-              password: String(u.password),
-              name: u.name || u.email.split("@")[0],
-              role: u.role || "member",
-            });
-          }
+          const username = String(u.username ?? u.email ?? "").trim().toLowerCase();
+          if (!username) continue;
+          const email = String(u.email ?? `${username}@aidcsim.com`).trim().toLowerCase();
+          list.push({
+            username,
+            aliases: [username, email, ...(Array.isArray(u.aliases) ? u.aliases.map((a) => a.toLowerCase()) : [])],
+            email,
+            name: String(u.name ?? username),
+            organization: String(u.organization ?? username.toUpperCase()),
+            tenantId: String(u.tenantId ?? "generic"),
+            role: String(u.role ?? "customer"),
+            salt: u.salt,
+            hash: u.hash,
+            password: u.password,
+          });
         }
       }
     } catch {
@@ -179,17 +199,17 @@ async function getSession(request: Request, env: Env): Promise<SessionPayload | 
   return payload;
 }
 
-async function getRegisteredUsers(request: Request, env: Env): Promise<StoredUser[]> {
-  const cookies = parseCookies(request.headers.get("Cookie"));
-  const token = cookies[USERS_COOKIE];
-  if (!token) return [];
-  const list = await verifyJson<StoredUser[]>(token, getSecret(env));
-  return Array.isArray(list) ? list : [];
-}
-
 function sanitizeNext(next: string | null): string {
   if (!next || !next.startsWith("/") || next.startsWith("//")) return "/app";
   return next;
+}
+
+function generateRequestId(): string {
+  const now = new Date();
+  const ymd = `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, "0")}${String(now.getUTCDate()).padStart(2, "0")}`;
+  const rnd = crypto.getRandomValues(new Uint8Array(3));
+  const hex = Array.from(rnd, (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+  return `REQ-${ymd}-${hex}`;
 }
 
 const DOC_SLUGS = new Set(["workloads", "cooling", "dispatch", "compliance", "self-host"]);
@@ -201,13 +221,12 @@ export default {
     const isHttps = url.protocol === "https:";
     const secret = getSecret(env);
 
-    // 1. Legacy URL redirects (/zh/* -> /* and old top-level doc slugs -> /docs/*)
+    // 1. Legacy URL redirects
     if (pathname === "/zh" || pathname === "/zh/") {
       return Response.redirect(new URL("/", url), 301);
     }
     if (pathname.startsWith("/zh/")) {
-      const rest = pathname.slice(3);
-      return Response.redirect(new URL(rest || "/", url), 301);
+      return Response.redirect(new URL(pathname.slice(3) || "/", url), 301);
     }
     const bareSlug = pathname.replace(/^\/|\/$/g, "");
     if (DOC_SLUGS.has(bareSlug)) {
@@ -219,7 +238,14 @@ export default {
       const session = await getSession(request, env);
       if (!session) return jsonResponse({ error: "unauthorized" }, 401);
       return jsonResponse({
-        user: { email: session.sub, name: session.name, role: session.role },
+        user: {
+          username: session.username,
+          email: session.email,
+          name: session.name,
+          organization: session.organization,
+          tenantId: session.tenantId,
+          role: session.role,
+        },
       });
     }
 
@@ -230,9 +256,9 @@ export default {
     }
 
     if (pathname === "/api/auth/login" && request.method === "POST") {
-      let body: { email?: string; password?: string };
+      let body: { account?: string; email?: string; password?: string };
       try {
-        body = (await request.json()) as { email?: string; password?: string };
+        body = (await request.json()) as { account?: string; email?: string; password?: string };
       } catch {
         return jsonResponse(
           { error: "invalid_json", message_zh: "请求格式错误", message_en: "Invalid request payload" },
@@ -240,37 +266,30 @@ export default {
         );
       }
 
-      const email = String(body.email ?? "").trim().toLowerCase();
+      const identifier = String(body.account ?? body.email ?? "").trim().toLowerCase();
       const password = String(body.password ?? "");
-      if (!email || !password) {
+      if (!identifier || !password) {
         return jsonResponse(
           {
             error: "missing_credentials",
-            message_zh: "请输入邮箱和密码",
-            message_en: "Please enter both email and password",
+            message_zh: "请输入客户账号与密码",
+            message_en: "Please enter both account ID and password",
           },
           400,
         );
       }
 
-      let matched: { email: string; name: string; role: string } | null = null;
-      for (const u of getStaticUsers(env)) {
-        if (u.email === email && u.password === password) {
-          matched = { email: u.email, name: u.name, role: u.role };
-          break;
-        }
-      }
-
-      if (!matched) {
-        const regUsers = await getRegisteredUsers(request, env);
-        const found = regUsers.find((u) => u.email === email);
-        if (found) {
-          const check = await hashPassword(password, found.salt);
-          const a = fromBase64Url(check.hash);
-          const b = fromBase64Url(found.hash);
-          if (a && b && timingSafeEqual(a, b)) {
-            matched = { email: found.email, name: found.name, role: found.role };
+      let matched: CustomerAccount | null = null;
+      for (const customer of getAllCustomers(env)) {
+        if (!customer.aliases.includes(identifier)) continue;
+        if (customer.salt && customer.hash) {
+          if (await verifyPbkdf2(password, customer.salt, customer.hash)) {
+            matched = customer;
+            break;
           }
+        } else if (customer.password && customer.password === password) {
+          matched = customer;
+          break;
         }
       }
 
@@ -278,8 +297,8 @@ export default {
         return jsonResponse(
           {
             error: "invalid_credentials",
-            message_zh: "邮箱或密码不正确，请核对后重试（也可使用下方演示账号一键登录）",
-            message_en: "Invalid email or password. You can also use the demo account below.",
+            message_zh: "账号或密码不正确。如尚未开通专属工作台，请先提交开通申请。",
+            message_en: "Invalid account or password. Apply for a tailored workspace if you do not have an account yet.",
           },
           401,
         );
@@ -287,79 +306,126 @@ export default {
 
       const now = Math.floor(Date.now() / 1000);
       const sessionToken = await signJson<SessionPayload>(
-        { sub: matched.email, name: matched.name, role: matched.role, iat: now, exp: now + SESSION_TTL_SEC },
+        {
+          sub: matched.username,
+          username: matched.username,
+          email: matched.email,
+          name: matched.name,
+          organization: matched.organization,
+          tenantId: matched.tenantId,
+          role: matched.role,
+          iat: now,
+          exp: now + SESSION_TTL_SEC,
+        },
         secret,
       );
       const headers = new Headers();
       headers.append("Set-Cookie", buildCookie(SESSION_COOKIE, sessionToken, SESSION_TTL_SEC, isHttps));
-      return jsonResponse({ user: matched }, 200, headers);
+      return jsonResponse(
+        {
+          user: {
+            username: matched.username,
+            email: matched.email,
+            name: matched.name,
+            organization: matched.organization,
+            tenantId: matched.tenantId,
+            role: matched.role,
+          },
+        },
+        200,
+        headers,
+      );
     }
 
-    if (pathname === "/api/auth/register" && request.method === "POST") {
-      let body: { email?: string; name?: string; password?: string };
+    // 3. Enterprise Access Application Form endpoint
+    if (pathname === "/api/access-request" && request.method === "POST") {
+      let body: Record<string, unknown>;
       try {
-        body = (await request.json()) as { email?: string; name?: string; password?: string };
+        body = (await request.json()) as Record<string, unknown>;
       } catch {
         return jsonResponse(
-          { error: "invalid_json", message_zh: "请求格式错误", message_en: "Invalid request payload" },
+          { error: "invalid_json", message_zh: "申请表单格式错误", message_en: "Invalid form payload" },
           400,
         );
       }
 
+      const name = String(body.name ?? "").trim();
+      const organization = String(body.organization ?? "").trim();
       const email = String(body.email ?? "").trim().toLowerCase();
-      const name = String(body.name ?? "").trim() || email.split("@")[0];
-      const password = String(body.password ?? "");
+      const phone = String(body.phone ?? "").trim();
+      const scaleMw = String(body.scale_mw ?? "").trim();
+      const region = String(body.region ?? "").trim();
+      const notes = String(body.notes ?? "").trim().slice(0, 2000);
 
+      if (!name || !organization || !phone) {
+        return jsonResponse(
+          {
+            error: "missing_fields",
+            message_zh: "请完整填写联系人姓名、企业/机构名称与联系方式",
+            message_en: "Please complete contact name, organization, and phone/contact details.",
+          },
+          400,
+        );
+      }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return jsonResponse(
           {
             error: "invalid_email",
-            message_zh: "请输入有效的邮箱地址",
-            message_en: "Please enter a valid email address",
+            message_zh: "请输入有效的工作邮箱地址",
+            message_en: "Please enter a valid work email address.",
           },
           400,
         );
       }
-      if (password.length < 6) {
+      if (!scaleMw) {
         return jsonResponse(
           {
-            error: "weak_password",
-            message_zh: "密码长度至少需要 6 位",
-            message_en: "Password must be at least 6 characters",
+            error: "missing_scale",
+            message_zh: "请选择规划算力规模",
+            message_en: "Please select your target IT power scale.",
           },
           400,
         );
       }
 
-      const staticUsers = getStaticUsers(env);
-      const regUsers = await getRegisteredUsers(request, env);
-      if (staticUsers.some((u) => u.email === email) || regUsers.some((u) => u.email === email)) {
-        return jsonResponse(
-          {
-            error: "email_exists",
-            message_zh: "该邮箱已注册，请直接登录",
-            message_en: "This email is already registered. Please sign in.",
-          },
-          409,
-        );
+      const requestId = generateRequestId();
+      const record = {
+        requestId,
+        submittedAt: new Date().toISOString(),
+        name,
+        organization,
+        email,
+        phone,
+        scale_mw: scaleMw,
+        region,
+        notes,
+      };
+      console.log("[AIDCSIM_ACCESS_REQUEST]", JSON.stringify(record));
+
+      if (env.APPLICATION_WEBHOOK_URL) {
+        try {
+          await fetch(env.APPLICATION_WEBHOOK_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(record),
+          });
+        } catch (err) {
+          console.error("[AIDCSIM_WEBHOOK_ERROR]", String(err));
+        }
       }
 
-      const { salt, hash } = await hashPassword(password);
-      const nextUsers = [...regUsers.slice(-14), { email, name, role: "member", salt, hash }];
-      const usersToken = await signJson<StoredUser[]>(nextUsers, secret);
-      const now = Math.floor(Date.now() / 1000);
-      const sessionToken = await signJson<SessionPayload>(
-        { sub: email, name, role: "member", iat: now, exp: now + SESSION_TTL_SEC },
-        secret,
+      return jsonResponse(
+        {
+          ok: true,
+          requestId,
+          message_zh: `申请已提交（编号 ${requestId}）。我们将在 1 个工作日内联系您完成专属模型与界面定制，并通过邮箱发放独立登录账号。`,
+          message_en: `Application received (${requestId}). Our engineering team will reach out within 1 business day to configure your tailored workspace and issue credentials.`,
+        },
+        201,
       );
-
-      const headers = new Headers();
-      headers.append("Set-Cookie", buildCookie(USERS_COOKIE, usersToken, 60 * 60 * 24 * 90, isHttps));
-      headers.append("Set-Cookie", buildCookie(SESSION_COOKIE, sessionToken, SESSION_TTL_SEC, isHttps));
-      return jsonResponse({ user: { email, name, role: "member" } }, 201, headers);
     }
 
-    // 3. Login pages: redirect straight to /app if already signed in
+    // 4. Login pages: redirect straight to /app if already signed in
     if (pathname === "/login" || pathname === "/login/" || pathname === "/en/login" || pathname === "/en/login/") {
       const session = await getSession(request, env);
       if (session) {
@@ -373,7 +439,7 @@ export default {
       return new Response(res.body, { status: res.status, headers });
     }
 
-    // 4. Protected simulator routes (/app and /app/*)
+    // 5. Protected multi-tenant simulator routes (/app and /app/*)
     if (pathname === "/app" || pathname.startsWith("/app/")) {
       const session = await getSession(request, env);
       const isStaticAsset = /\.(js|css|svg|png|jpg|jpeg|webp|woff2|ico|json|map)$/i.test(pathname);
@@ -405,7 +471,7 @@ export default {
       return assetRes;
     }
 
-    // 5. All other static pages & assets
+    // 6. All other static pages & assets
     return env.ASSETS.fetch(request);
   },
 };

@@ -1,6 +1,7 @@
 import {
   Activity,
   BookOpen,
+  Building2,
   Download,
   FileSpreadsheet,
   FileText,
@@ -13,9 +14,11 @@ import {
 import { useState } from "react";
 import type { AuthUser } from "../api/client";
 import { useI18n } from "../i18n";
+import type { TenantWorkspace } from "../tenants/registry";
 import type { ScenarioPreset, SimulationConfig } from "../types/simulation";
 
 interface HeaderProps {
+  workspace: TenantWorkspace;
   presets: ScenarioPreset[];
   activePresetId: string | null;
   onSelectPreset: (preset: ScenarioPreset) => void;
@@ -29,6 +32,7 @@ interface HeaderProps {
 }
 
 export function Header({
+  workspace,
   presets,
   activePresetId,
   onSelectPreset,
@@ -44,11 +48,14 @@ export function Header({
 
   const homeHref = locale === "zh" ? "/" : "/en/";
   const docsHref = locale === "zh" ? "/docs/" : "/en/docs/";
+  const titleText = locale === "zh" ? workspace.titleZh : workspace.titleEn;
+  const subtitleText = locale === "zh" ? workspace.subtitleZh : workspace.subtitleEn;
+  const badgeText = locale === "zh" ? workspace.badgeZh : workspace.badgeEn;
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-800 bg-[#0B1221] text-slate-100 shadow-sm">
       <div className="mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 lg:px-5">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             onClick={onToggleSidebar}
@@ -82,12 +89,16 @@ export function Header({
             </svg>
           </a>
           <div className="min-w-0">
-            <h1 className="truncate text-sm font-semibold tracking-tight text-white sm:text-base">
-              {t("app.title")}
-            </h1>
-            <p className="hidden truncate text-[11px] text-slate-400 md:block">
-              {t("app.subtitle")}
-            </p>
+            <div className="flex items-center gap-2">
+              <h1 className="truncate text-sm font-semibold tracking-tight text-white sm:text-base">
+                {titleText}
+              </h1>
+              <span className="hidden shrink-0 items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-medium text-emerald-300 sm:inline-flex">
+                <Building2 className="h-3 w-3" />
+                {badgeText}
+              </span>
+            </div>
+            <p className="hidden truncate text-[11px] text-slate-400 md:block">{subtitleText}</p>
           </div>
         </div>
 
@@ -133,10 +144,7 @@ export function Header({
             </button>
             {exportOpen && (
               <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setExportOpen(false)}
-                />
+                <div className="fixed inset-0 z-10" onClick={() => setExportOpen(false)} />
                 <div className="absolute right-0 z-20 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white p-1.5 text-slate-800 shadow-xl">
                   <button
                     type="button"
@@ -189,10 +197,10 @@ export function Header({
             <div className="flex items-center gap-1.5 border-l border-slate-700/80 pl-2">
               <span
                 className="hidden items-center gap-1 rounded-lg bg-slate-800/80 px-2.5 py-1.5 text-xs text-slate-300 md:inline-flex"
-                title={`${t("app.signedInAs")}: ${user.email}`}
+                title={`${t("app.signedInAs")}: ${user.username} (${user.organization})`}
               >
                 <User className="h-3.5 w-3.5 text-emerald-400" />
-                <span className="max-w-[130px] truncate">{user.name || user.email}</span>
+                <span className="max-w-[140px] truncate">{user.name || user.username}</span>
               </span>
               <button
                 type="button"
