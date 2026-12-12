@@ -1,7 +1,6 @@
 import {
   Activity,
   BookOpen,
-  Building2,
   Download,
   FileSpreadsheet,
   FileText,
@@ -50,7 +49,6 @@ export function Header({
   const docsHref = locale === "zh" ? "/docs/" : "/en/docs/";
   const titleText = locale === "zh" ? workspace.titleZh : workspace.titleEn;
   const subtitleText = locale === "zh" ? workspace.subtitleZh : workspace.subtitleEn;
-  const badgeText = locale === "zh" ? workspace.badgeZh : workspace.badgeEn;
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-800 bg-[#0B1221] text-slate-100 shadow-sm">
@@ -89,15 +87,9 @@ export function Header({
             </svg>
           </a>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="truncate text-sm font-semibold tracking-tight text-white sm:text-base">
-                {titleText}
-              </h1>
-              <span className="hidden shrink-0 items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-medium text-emerald-300 sm:inline-flex">
-                <Building2 className="h-3 w-3" />
-                {badgeText}
-              </span>
-            </div>
+            <h1 className="truncate text-sm font-semibold tracking-tight text-white sm:text-base">
+              {titleText}
+            </h1>
             <p className="hidden truncate text-[11px] text-slate-400 md:block">{subtitleText}</p>
           </div>
         </div>
