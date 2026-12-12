@@ -6,8 +6,11 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node build.mjs",
-    "dev": "node build.mjs && node serve.mjs"
+    "build:site": "node build.mjs",
+    "build:app": "npm --prefix app run build",
+    "build": "node build.mjs && npm --prefix app run build",
+    "test": "npm --prefix app run typecheck && npm --prefix app run lint && npm --prefix app run test",
+    "dev": "npm run build && node serve.mjs"
   },
   "devDependencies": {
     "marked": "^16.0.0",

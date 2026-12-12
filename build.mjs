@@ -1,6 +1,7 @@
-// Builds the AIDCSim product & docs site into dist/ in English (/) and Chinese (/zh/):
-// one HTML page per doc, markdown twins for every page, release notes, agent skill,
-// llms.txt, llms-full.txt, sitemap.xml, _headers, robots.txt, and strict link/heading checks.
+// Builds the AIDCSim product, landing, login & docs site into dist/ in Chinese (default at /) and English (/en/):
+// visual Hero landing (/ and /en/), login (/login/ and /en/login/), docs (/docs/... and /en/docs/...),
+// markdown twins, release notes, agent skill, llms.txt, llms-full.txt, sitemap.xml, _headers, robots.txt,
+// and strict link/heading checks.
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -8,11 +9,12 @@ import { Marked } from "marked";
 import { parse as parseYaml } from "yaml";
 import { diagramFigure, diagramTitle } from "./src/diagram.mjs";
 import {
-  appUrl,
   docPage,
   githubUrl,
+  homePage,
   localize,
   locales,
+  loginPage,
   notFound,
   releaseId,
   releasesPage,
@@ -34,7 +36,7 @@ function frontmatter(text) {
   return { meta: parseYaml(m[1]), body: text.slice(m[0].length) };
 }
 
-const docPath = (slug) => (slug === "overview" ? "/" : `/${slug}/`);
+const docPath = (slug) => (slug === "overview" ? "/docs/" : `/docs/${slug}/`);
 
 function docsOf(lang) {
   const dir = lang === "en" ? "docs/product" : `docs/product/${lang}`;
@@ -184,15 +186,28 @@ const notes = new Marked({
 
 const routes = [];
 for (const [lang, list] of Object.entries(docsByLang)) {
+  // Visual Hero Landing Page (/ for zh, /en/ for en)
+  const homeRoute = localize("/", lang);
+  write(`${homeRoute.slice(1)}index.html`, homePage({ at, release: release[lang], lang, docs: list }));
+  routes.push(homeRoute);
+
+  // Independent Login / Register Page (/login/ for zh, /en/login/ for en)
+  const loginRoute = localize("/login/", lang);
+  write(`${loginRoute.slice(1)}index.html`, loginPage({ at, release: release[lang], lang }));
+  routes.push(loginRoute);
+
+  // Documentation pages under /docs/ (zh) and /en/docs/ (en)
   for (const doc of list) {
     const { html, headings } = render(doc, lang);
     write(
       `${localize(doc.path, lang).slice(1)}index.html`,
       docPage({ at, release: release[lang], lang, docs: list, doc, html, headings }),
     );
-    write(`${localize(`/${doc.slug}.md`, lang).slice(1)}`, doc.twin);
+    write(`${localize(`/docs/${doc.slug}.md`, lang).slice(1)}`, doc.twin);
     routes.push(localize(doc.path, lang));
   }
+
+  // Releases page
   const notesOf = releasesByLang[lang].map((r) => ({ ...r, html: notes.parse(r.md) }));
   write(
     `${localize("/releases/", lang).slice(1)}index.html`,
@@ -207,9 +222,9 @@ for (const r of releases) {
 }
 write("releases.md", `# AIDCSim release notes\n\nNewest first. ${site}/releases/\n\n${releases.map(notesMd).join("\n")}`);
 for (const s of skills) write(`${s.name}.md`, s.text);
-write("404.html", notFound({ at, release: release.en }));
+write("404.html", notFound({ at, release: release.zh }));
 
-const llmsDoc = (lang) => (d) => `- [${d.title}](${site}${localize(`/${d.slug}.md`, lang)}): ${d.description}`;
+const llmsDoc = (lang) => (d) => `- [${d.title}](${site}${localize(`/docs/${d.slug}.md`, lang)}): ${d.description}`;
 const llmsSkill = (s) => `- [${s.meta.name}](${site}/${s.name}.md): ${s.meta.description}`;
 write(
   "llms.txt",
@@ -217,20 +232,21 @@ write(
 
 > AIDCSim is an engineering simulation platform for AI data centers: modeling 1–200 MW GPU cluster load curves, liquid/air cooling thermodynamics and dynamic PUE, direct-connected PV/wind/BESS/TES energy matching, HiGHS convex linear programming dispatch, Jiangsu TOU/Spot electricity markets, grid demand response, and NDRC No. 650 / GB/T 2589 compliance.
 
-- Interactive Simulator: ${appUrl}
+- Interactive Simulator (login required): ${site}/app
+- Login: ${site}/login/
 - Source Repository: ${githubUrl}
 
 ## Skills
 
 ${skills.map(llmsSkill).join("\n")}
 
-## Docs
-
-${docs.map(llmsDoc("en")).join("\n")}
-
 ## 中文文档
 
 ${docsByLang.zh.map(llmsDoc("zh")).join("\n")}
+
+## English Docs
+
+${docs.map(llmsDoc("en")).join("\n")}
 
 ## Optional
 
@@ -238,7 +254,7 @@ ${docsByLang.zh.map(llmsDoc("zh")).join("\n")}
 - [Full text of every doc](${site}/llms-full.txt)
 `,
 );
-write("llms-full.txt", docs.map((d) => `<!-- ${site}/${d.slug}.md -->\n\n${d.twin.trim()}\n`).join("\n\n"));
+write("llms-full.txt", docsByLang.zh.map((d) => `<!-- ${site}/docs/${d.slug}.md -->\n\n${d.twin.trim()}\n`).join("\n\n"));
 
 const alternates = (path) =>
   Object.values(locales)
@@ -249,14 +265,15 @@ const unprefixed = (r) =>
 write(
   "sitemap.xml",
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${routes
+    .filter((r) => !r.endsWith("/login/"))
     .map((r) => `  <url><loc>${site}${r}</loc>${alternates(unprefixed(r))}</url>`)
     .join("\n")}\n</urlset>\n`,
 );
 write(
   "_headers",
-  "/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n/*.md\n  Content-Type: text/markdown; charset=utf-8\n",
+  "/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n/shots/*\n  Cache-Control: public, max-age=604800\n/*.md\n  Content-Type: text/markdown; charset=utf-8\n/docs/*.md\n  Content-Type: text/markdown; charset=utf-8\n/en/docs/*.md\n  Content-Type: text/markdown; charset=utf-8\n",
 );
-write("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`);
+write("robots.txt", `User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /api/\nSitemap: ${site}/sitemap.xml\n`);
 
 // Verify every internal link & anchor resolves inside dist/.
 const pages = [...routes.map((r) => `${r}index.html`), "/404.html"];
@@ -267,6 +284,7 @@ const broken = [];
 for (const p of pages) {
   for (const [, href] of readFileSync(join(out, p), "utf8").matchAll(/\s(?:href|src)="([^"]*)"/g)) {
     if (/^(https?:|mailto:|#)/.test(href)) continue;
+    if (href === "/app" || href.startsWith("/app/")) continue;
     if (!href.startsWith("/")) {
       broken.push(`${p} -> ${href} (relative)`);
       continue;

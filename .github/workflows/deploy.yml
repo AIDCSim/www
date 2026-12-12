@@ -23,6 +23,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - run: npm --prefix app ci --no-audit --no-fund
+      - run: npm test
       - run: npm run build
       - name: deploy https://aidcsim.com
         env:
@@ -36,7 +38,7 @@ jobs:
           npm exec -- wrangler deploy
       - name: verify live endpoints
         run: |
-          for url in "https://aidcsim.com/" "https://aidcsim.com/zh/" "https://aidcsim.com/llms.txt"; do
+          for url in "https://aidcsim.com/" "https://aidcsim.com/docs/" "https://aidcsim.com/login/" "https://aidcsim.com/en/" "https://aidcsim.com/llms.txt"; do
             for i in $(seq 1 12); do
               code=$(curl -sS -o /dev/null -w "%{http_code}" "$url" || true)
               if [ "$code" = "200" ]; then
@@ -50,3 +52,10 @@ jobs:
               sleep 5
             done
           done
+          # Verify /app requires authentication and redirects 302 -> /login
+          app_code=$(curl -sS -o /dev/null -w "%{http_code}" "https://aidcsim.com/app")
+          if [ "$app_code" != "302" ]; then
+            echo "::error::Expected 302 redirect on unauthenticated https://aidcsim.com/app, got $app_code"
+            exit 1
+          fi
+          echo "OK https://aidcsim.com/app unauthenticated redirect ($app_code)"

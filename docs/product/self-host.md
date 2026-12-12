@@ -37,7 +37,7 @@ Every simulation, sizing sweep, and report export in the web app calls clean, st
 Example programmatic simulation for a 15 MW liquid-cooled cluster:
 
 ```bash
-curl -sS -X POST https://app.aidcsim.com/api/simulate \
+curl -sS -X POST http://localhost:8000/api/simulate \
   -H "Content-Type: application/json" \
   -d '{"it_power_mw": 15.0, "pv_capacity_mw": 40.0, "bess_power_mw": 15.0, "bess_energy_mwh": 45.0}' \
   | jq '.kpis.green_direct_650, .kpis.economics'

@@ -1,11 +1,34 @@
-// Static product & documentation site on Cloudflare Workers assets, served at aidcsim.com.
+// AIDCSim product, documentation, authentication worker & interactive simulator on aidcsim.com.
 {
   "name": "aidcsim-www",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-10-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/app",
+      "/app/*",
+      "/login",
+      "/login/*",
+      "/en/login",
+      "/en/login/*",
+      "/api/*",
+      "/zh",
+      "/zh/*",
+      "/workloads",
+      "/workloads/*",
+      "/cooling",
+      "/cooling/*",
+      "/dispatch",
+      "/dispatch/*",
+      "/compliance",
+      "/compliance/*",
+      "/self-host",
+      "/self-host/*"
+    ]
   },
   "routes": [
     { "pattern": "aidcsim.com", "custom_domain": true },

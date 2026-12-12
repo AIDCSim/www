@@ -5,7 +5,7 @@ description: Run AI data center power load, cooling/PUE, green power direct conn
 
 # AIDCSim Agent Skill
 
-Use the AIDCSim HTTP API (`https://app.aidcsim.com` or a self-hosted instance on `http://localhost:8000`) to simulate AI computing center energy systems from 1 MW to 200 MW IT capacity.
+Use the AIDCSim web studio (`https://aidcsim.com/app`, login at `https://aidcsim.com/login/`) or a self-hosted HTTP API instance (`http://localhost:8000`) to simulate AI computing center energy systems from 1 MW to 200 MW IT capacity.
 
 ## Quick Calls
 
