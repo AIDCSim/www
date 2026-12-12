@@ -212,7 +212,7 @@ function generateRequestId(): string {
   return `REQ-${ymd}-${hex}`;
 }
 
-const DOC_SLUGS = new Set(["workloads", "cooling", "dispatch", "compliance", "self-host"]);
+const DOC_SLUGS = new Set(["workloads", "cooling", "dispatch", "compliance", "agents"]);
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -227,6 +227,12 @@ export default {
     }
     if (pathname.startsWith("/zh/")) {
       return Response.redirect(new URL(pathname.slice(3) || "/", url), 301);
+    }
+    if (pathname === "/self-host" || pathname === "/self-host/" || pathname === "/docs/self-host" || pathname === "/docs/self-host/") {
+      return Response.redirect(new URL("/docs/agents/", url), 301);
+    }
+    if (pathname === "/en/docs/self-host" || pathname === "/en/docs/self-host/") {
+      return Response.redirect(new URL("/en/docs/agents/", url), 301);
     }
     const bareSlug = pathname.replace(/^\/|\/$/g, "");
     if (DOC_SLUGS.has(bareSlug)) {

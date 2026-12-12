@@ -27,7 +27,13 @@
       "/compliance",
       "/compliance/*",
       "/self-host",
-      "/self-host/*"
+      "/self-host/*",
+      "/docs/self-host",
+      "/docs/self-host/*",
+      "/en/docs/self-host",
+      "/en/docs/self-host/*",
+      "/agents",
+      "/agents/*"
     ]
   },
   "routes": [

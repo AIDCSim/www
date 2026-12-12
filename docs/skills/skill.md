@@ -1,20 +1,35 @@
 ---
 name: aidcsim
-description: Run AI data center power load, cooling/PUE, green power direct connection (NDRC No. 650), and PV × BESS sizing simulations via the AIDCSim REST API.
+description: AI data center power load, cooling/PUE, green power direct connection, and PV × BESS sizing simulation skill for AIDCSim (cloud-hosted, tailored per customer).
 ---
 
 # AIDCSim Agent Skill
 
-Use the AIDCSim web studio (`https://aidcsim.com/app`, login at `https://aidcsim.com/login/`) or a self-hosted HTTP API instance (`http://localhost:8000`) to simulate AI computing center energy systems from 1 MW to 200 MW IT capacity.
+AIDCSim (`https://aidcsim.com`) is a cloud-hosted, multi-tenant AI data center power and thermal co-simulation platform. Each customer receives a dedicated workspace tailored to their regional climate, electricity market tariffs, hardware profiles, and regulatory compliance rules.
 
-## Quick Calls
+## Discovery & Documentation Endpoints
 
-1. **List presets and GPU hardware profiles:** `GET /api/presets`
-2. **Run full coupled simulation (15-min HiGHS LP + 8,760h annual + 1Hz transients):**
-   `POST /api/simulate` with JSON `SimulationConfig` (`it_power_mw`, `gpu_arch`, `cooling_type`, `pv_capacity_mw`, `wind_capacity_mw`, `bess_power_mw`, `bess_energy_mwh`, `tes_capacity_mwh_th`, `market_mode`, `dispatch_strategy`, `dr_enabled`).
-3. **Run 2D PV × BESS sizing sweep for NDRC No. 650 compliance:**
-   `POST /api/optimize-sizing` with `{"config": {...}, "grid_points": 7}` -> inspect `recommended_2025` and `recommended_2030`.
-4. **Export engineering artifacts:**
-   - `POST /api/export/csv?scope=annual_8760` (8,760-hour hourly CSV)
-   - `POST /api/export/csv?scope=typical_day` (96-step 15-min CSV)
-   - `POST /api/export/report` (Markdown feasibility & compliance summary)
+- **Site index:** `https://aidcsim.com/llms.txt`
+- **Full documentation corpus:** `https://aidcsim.com/llms-full.txt`
+- **Agent integration guide:** `https://aidcsim.com/docs/agents.md` (English: `https://aidcsim.com/en/docs/agents.md`)
+- **Model docs (Markdown twins):**
+  - `https://aidcsim.com/docs/workloads.md`
+  - `https://aidcsim.com/docs/cooling.md`
+  - `https://aidcsim.com/docs/dispatch.md`
+  - `https://aidcsim.com/docs/compliance.md`
+
+## Workspace Access & Onboarding
+
+- **Customer sign-in:** `https://aidcsim.com/login/`
+- **Interactive studio (authenticated):** `https://aidcsim.com/app`
+- **Request a tailored tenant workspace or enterprise agent API access:** `https://aidcsim.com/apply/` (`POST https://aidcsim.com/api/access-request`)
+
+## Core Simulation Parameters
+
+When preparing scenarios or reviewing outputs with a provisioned AIDCSim tenant, key physical and market dimensions include:
+
+1. **IT Cluster & Thermal Plant:** `it_power_mw`, `gpu_arch` (`h100_h200`, `b200_nvl72`, `ascend_910c`, `hybrid_gpu_cpu`), `onboarding_rate`, `cooling_type` (`hybrid_dlc`, `chilled_water_air`, `immersion`), `tes_capacity_mwh_th`.
+2. **Workload Mix & Flexibility:** `pretrain_share`, `posttrain_share`, `inference_share`, `batch_hpc_share`, `flex_shift_ratio`, `dvfs_power_cap_ratio`.
+3. **Direct Renewables & Storage:** `pv_capacity_mw`, `wind_capacity_mw`, `bess_power_mw`, `bess_energy_mwh`, `allow_grid_export`.
+4. **Market Dispatch & Grid DR:** `market_mode`, `dispatch_strategy`, `dr_enabled`, `dr_target_reduction_mw`.
+5. **Engineering Exports:** 96-step typical-day CSV, 8,760-hour annual CSV, and structured Markdown feasibility & compliance summary report.

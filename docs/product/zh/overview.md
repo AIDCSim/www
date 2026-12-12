@@ -106,5 +106,5 @@ order: 1
 <li><a href="workloads.md"><b>算力负荷与秒级瞬态</b><span>四类 AI 任务的功耗曲线、空载基荷、Checkpoint 跌落与 1Hz AllReduce 震荡。</span></a></li>
 <li><a href="cooling.md"><b>制冷热力与动态 PUE</b><span>冷板液冷、风冷冷冻水与浸没液冷的三模式 COP 与常州湿球气候模型。</span></a></li>
 <li><a href="dispatch.md"><b>联合调度与容量寻优</b><span>HiGHS 凸线性规划、江苏分时/现货市场与 8,760h 光伏 × 储能矩阵扫描。</span></a></li>
-<li><a href="self-host.md"><b>自托管与 REST API</b><span>一条 Docker 命令本地部署，或通过 JSON API 与 skill.md 接入编码 Agent。</span></a></li>
+<li><a href="agents.md"><b>Agent 接入与调用</b><span>通过 skill.md、llms.txt 与专属云端接口，将仿真引擎无缝接入 AI Agent 工作流。</span></a></li>
 </ul>

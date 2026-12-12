@@ -34,7 +34,7 @@ const PROVISIONED_CUSTOMERS = [
     hash: "vmknYv6BHaxDj2PccovbjDo0ugPryhyNs3HJmFIKh-M",
   },
 ];
-const DOC_SLUGS = new Set(["workloads", "cooling", "dispatch", "compliance", "self-host"]);
+const DOC_SLUGS = new Set(["workloads", "cooling", "dispatch", "compliance", "agents"]);
 
 function signJson(payload) {
   const data = Buffer.from(JSON.stringify(payload)).toString("base64url");
@@ -123,6 +123,10 @@ createServer(async (req, res) => {
   }
   if (pathname.startsWith("/zh/")) {
     res.writeHead(301, { location: pathname.slice(3) || "/" });
+    return res.end();
+  }
+  if (pathname === "/self-host" || pathname === "/self-host/" || pathname === "/docs/self-host" || pathname === "/docs/self-host/") {
+    res.writeHead(301, { location: "/docs/agents/" });
     return res.end();
   }
   const bareSlug = pathname.replace(/^\/|\/$/g, "");

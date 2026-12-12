@@ -106,5 +106,5 @@ Default Changzhou 7.5 MW AI center (`20 MWp PV + 8 MW / 24 MWh BESS + 10 MWh_th 
 <li><a href="workloads.md"><b>AI Workloads &amp; Transients</b><span>How 4-class AI jobs, idle floors, checkpoint drops, and 1Hz AllReduce swings shape IT power.</span></a></li>
 <li><a href="cooling.md"><b>Cooling &amp; Dynamic PUE</b><span>Cold-plate DLC, air chilled water, immersion COP curves, and wet-bulb economizer transitions.</span></a></li>
 <li><a href="dispatch.md"><b>Dispatch &amp; Sizing Frontier</b><span>HiGHS convex LP formulation, Jiangsu TOU/Spot pricing, and 8,760h PV × BESS optimization.</span></a></li>
-<li><a href="self-host.md"><b>Self-Host &amp; REST API</b><span>Run AIDCSim locally with Docker or call the simulation engine from scripts and coding agents.</span></a></li>
+<li><a href="agents.md"><b>Agent Integration</b><span>Connect AI coding and enterprise agents directly via skill.md, llms.txt, and provisioned tenant APIs.</span></a></li>
 </ul>

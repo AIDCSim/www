@@ -1,6 +1,5 @@
 export const site = "https://aidcsim.com";
 export const appUrl = "/app";
-export const githubUrl = "https://github.com/AIDCSim/aidcsim";
 export const contactEmail = "hello@aidcsim.com";
 
 export const esc = (s) =>
@@ -28,7 +27,7 @@ const ui = {
     applyAccess: "申请开通",
     applyWorkspace: "申请开通专属工作台",
     readDocs: "阅读技术文档",
-    selfHost: "自托管部署",
+    agentSupport: "Agent 接入",
     methodology: "联合调度算法",
     menu: "菜单",
     skip: "跳到正文",
@@ -54,27 +53,27 @@ const ui = {
     capabilitiesLabel: "通用引擎边界",
     capScale: "全尺度 MW – GW 集群",
     capRes: "15分钟 · 8760h · 1Hz",
-    capPolicy: "一客一工作台 · 按需定制",
-    heroEyebrow: "通用 AI 算力中心算电协同仿真平台 · 按客户专属定制",
+    capPolicy: "一客一工作台 · 原生支持 Agent",
+    heroEyebrow: "通用 AI 算力中心算电协同仿真平台 · 按客户专属定制 · 支持 Agent",
     heroHeadline: "从算力任务到电网协同，一屏仿真每一兆瓦",
     heroLead:
-      "AIDCSim 是面向各类智算中心、能源设计院与算电投资方的通用仿真平台。将 AI 算力任务负荷、液冷/风冷热力学、全年 8,760 小时气象、新能源直连储能与电力市场交易融于一体，并按每位客户的项目区域、电价政策与业务流程单独定制专属工作台。",
+      "AIDCSim 是面向各类智算中心、能源设计院与算电投资方的云端通用仿真平台。将 AI 算力任务负荷、液冷/风冷热力学、全年 8,760 小时气象、新能源直连储能与电力市场交易融于一体，为每位客户单独定制专属工作台，并原生支持 AI Agent 接入与自动化调用。",
     heroShotCaption: "客户定制工作台实景示例 · 华东液冷智算中心 15 分钟负荷曲线与柔性调度界面",
-    tenantSectionTitle: "一客一工作台：通用物理引擎，专属业务呈现",
+    tenantSectionTitle: "一客一工作台 · 原生支持 Agent 协同",
     tenantSectionLead:
-      "不同算力中心的硬件选型、区域气象、分时/现货电价与能评监管要求各不相同。AIDCSim 底层共享经工程验证的物理与优化引擎，上层为每位客户交付独立账号与定制页面。",
+      "不同算力中心的硬件选型、区域气象、分时/现货电价与能评监管要求各不相同。AIDCSim 底层共享经工程验证的云端物理与优化引擎，上层为每位客户交付独立账号、定制界面与 Agent 工具入口。",
     tenantCards: [
       {
         title: "区域气象与电力市场定制",
         desc: "按项目所在地接入对应典型气象年（TMY）、省级分时电价、现货节点电价（LMP）与电网需求响应规则。",
       },
       {
-        title: "算力集群与制冷拓扑定制",
-        desc: "内置主流 GPU/AI 芯片功耗曲线与冷板液冷、风冷、浸没液冷及水蓄冷罐模型，匹配客户实际机柜与上架节奏。",
+        title: "算力集群与合规报告定制",
+        desc: "匹配客户实际 GPU 选型、液冷/风冷拓扑、绿电直连比例红线与能评标煤核算，一键导出 CSV 与论证报告。",
       },
       {
-        title: "合规红线与专属报告定制",
-        desc: "按需配置绿电直连比例考核、节能审查标煤核算、碳排因子及一键导出 CSV / 可研论证报告模板。",
+        title: "原生支持 AI Agent 接入",
+        desc: "内置 skill.md、llms.txt 与 Markdown 文档镜像，支持为企业 Agent 开通专属接口，自动执行多方案仿真与敏感性分析。",
       },
     ],
     showcaseTitle: "核心仿真能力实景",
@@ -169,7 +168,7 @@ const ui = {
     applyAccess: "Apply for Access",
     applyWorkspace: "Request Custom Workspace",
     readDocs: "Read Documentation",
-    selfHost: "Self-host",
+    agentSupport: "Agents",
     methodology: "Dispatch & LP",
     menu: "Menu",
     skip: "Skip to content",
@@ -196,27 +195,27 @@ const ui = {
     capabilitiesLabel: "Universal engine",
     capScale: "MW to GW-scale AI Clusters",
     capRes: "15-min · 8760h · 1Hz",
-    capPolicy: "Tailored Per-Customer Workspace",
-    heroEyebrow: "Universal AI Data Center Power Co-Simulator · Tailored Per Customer",
+    capPolicy: "Tailored Workspaces · Agent-Ready",
+    heroEyebrow: "Universal Cloud AI Data Center Power Simulator · Tailored Per Customer · Agent-Ready",
     heroHeadline: "Simulate every megawatt from GPU workloads to the grid.",
     heroLead:
-      "AIDCSim is a general-purpose power and thermal co-simulation platform for AI data center operators, EPCs, and energy investors. It models multi-scale AI workloads, liquid/air cooling thermodynamics, 8,760h weather, renewable microgrids, and power markets—delivering a dedicated, customized workspace for every customer.",
+      "AIDCSim is a cloud-hosted power and thermal co-simulation platform for AI data center operators, EPCs, and energy investors. It models multi-scale AI workloads, liquid/air cooling thermodynamics, 8,760h weather, renewable microgrids, and power markets—delivering a customized workspace for every customer with native AI Agent support.",
     heroShotCaption: "Customer workspace showcase · Liquid-cooled AI data center 15-min load & dispatch view",
-    tenantSectionTitle: "One shared physics engine, bespoke workspace per customer",
+    tenantSectionTitle: "Tailored per customer, built natively for AI Agents",
     tenantSectionLead:
-      "Every AI campus differs in GPU mix, climate, tariff structure, and regulatory rules. AIDCSim pairs a validated core engine with isolated tenant accounts and tailored interfaces.",
+      "Every AI campus differs in GPU mix, climate, tariff structure, and regulatory rules. AIDCSim pairs a cloud-hosted physics engine with isolated tenant accounts, custom interfaces, and machine-readable agent entry points.",
     tenantCards: [
       {
         title: "Regional climate & market tariffs",
         desc: "Configure local TMY weather, provincial TOU schedules, nodal spot pricing (LMP), and grid demand-response rules.",
       },
       {
-        title: "Cluster hardware & cooling topology",
-        desc: "Match actual GPU architectures, onboarding ramps, cold-plate DLC, air, or immersion loops, and chilled-water TES.",
+        title: "Cluster hardware & compliance reports",
+        desc: "Match actual GPU architectures, liquid/air cooling loops, green-direct thresholds, and exportable feasibility reports.",
       },
       {
-        title: "Policy compliance & custom reports",
-        desc: "Tailor green-power direct-connection thresholds, energy-review carbon accounting, and exportable feasibility reports.",
+        title: "Native AI Agent integration",
+        desc: "Ships with skill.md, llms.txt, Markdown doc twins, and tenant API tooling so enterprise agents can automate multi-scenario sweeps.",
       },
     ],
     showcaseTitle: "Visual simulation capabilities",
@@ -332,7 +331,8 @@ function shell({ at, release, lang, path, title, description, body, menu, twin =
         .join("") + `<link rel="alternate" hreflang="x-default" href="${site}${path}">`
     : "";
 
-  const isDocs = path.startsWith("/docs/");
+  const isAgents = path === "/docs/agents/";
+  const isDocs = path.startsWith("/docs/") && !isAgents;
   const isReleases = path.startsWith("/releases/");
 
   return `<!doctype html>
@@ -358,6 +358,7 @@ function shell({ at, release, lang, path, title, description, body, menu, twin =
 <a class="version" href="${localize("/releases/", lang)}" title="${t.latest}: ${esc(release.title)}">v${release.version}</a>
 <nav class="top-nav" aria-label="Primary">
 <a href="${localize("/docs/", lang)}"${isDocs ? ' aria-current="page"' : ""}>${t.docs}</a>
+<a href="${localize("/docs/agents/", lang)}"${isAgents ? ' aria-current="page"' : ""}>${t.agentSupport}</a>
 <a href="${localize("/releases/", lang)}"${isReleases ? ' aria-current="page"' : ""}>${t.releases}</a>
 </nav>
 </div>
@@ -377,7 +378,7 @@ function footer(lang) {
 <div><a href="${l("/")}" class="brand">${mark}<span>AIDC<b>Sim</b></span></a><p>${t.tagline}</p></div>
 <nav aria-label="${t.docs}"><h2>${t.docs}</h2><ul><li><a href="${l("/docs/")}">${t.overview}</a></li><li><a href="${l("/docs/workloads/")}">${t.workloads}</a></li><li><a href="${l("/docs/cooling/")}">${t.cooling}</a></li><li><a href="${l("/docs/dispatch/")}">${t.dispatch}</a></li><li><a href="${l("/docs/compliance/")}">${t.compliance}</a></li></ul></nav>
 <nav aria-label="${t.forAgents}"><h2>${t.forAgents}</h2><ul><li><a href="/skill.md">skill.md</a></li><li><a href="/llms.txt">llms.txt</a></li><li><a href="/llms-full.txt">llms-full.txt</a></li><li><a href="/releases.md">releases.md</a></li></ul></nav>
-<nav aria-label="${t.project}"><h2>${t.project}</h2><ul><li><a href="${loginPath(lang)}">${t.customerLogin}</a></li><li><a href="${applyPath(lang)}">${t.applyAccess}</a></li><li><a href="${l("/docs/self-host/")}">${t.selfHost}</a></li><li><a href="mailto:${contactEmail}">${contactEmail}</a></li></ul></nav>
+<nav aria-label="${t.project}"><h2>${t.project}</h2><ul><li><a href="${loginPath(lang)}">${t.customerLogin}</a></li><li><a href="${applyPath(lang)}">${t.applyAccess}</a></li><li><a href="${l("/docs/agents/")}">${t.agentSupport}</a></li><li><a href="mailto:${contactEmail}">${contactEmail}</a></li></ul></nav>
 </div><div class="colophon"><p>© ${new Date().getFullYear()} AIDCSim${t.rights}</p></div></footer>`;
 }
 
@@ -391,7 +392,7 @@ function sidebar(docs, doc, lang) {
       (g) => `<li><h2>${esc(g)}</h2><ul>${docs.filter((d) => d.group === g).map(link).join("")}</ul></li>`,
     ),
     `<li><h2>${ui[lang].releases}</h2><ul>${link({ path: "/releases/", title: ui[lang].releaseNotes })}</ul></li>`,
-    `<li><h2>${ui[lang].project}</h2><ul><li><a href="${loginPath(lang)}"><span>${ui[lang].customerLogin}</span><span class="ext-arrow" aria-hidden="true">→</span></a></li><li><a href="${applyPath(lang)}"><span>${ui[lang].applyAccess}</span><span class="ext-arrow" aria-hidden="true">→</span></a></li><li><a href="${githubUrl}"><span>GitHub</span><span class="ext-arrow" aria-hidden="true">↗</span></a></li></ul></li>`,
+    `<li><h2>${ui[lang].project}</h2><ul><li><a href="${loginPath(lang)}"><span>${ui[lang].customerLogin}</span><span class="ext-arrow" aria-hidden="true">→</span></a></li><li><a href="${applyPath(lang)}"><span>${ui[lang].applyAccess}</span><span class="ext-arrow" aria-hidden="true">→</span></a></li></ul></li>`,
   ].join("");
 }
 
@@ -404,6 +405,7 @@ export function homePage({ at, release, lang, docs }) {
     `<li><a href="${loginPath(lang)}">${t.customerLogin}</a></li>`,
     `<li><a href="${applyPath(lang)}">${t.applyAccess}</a></li>`,
     `<li><a href="${l("/docs/")}">${t.docs}</a></li>`,
+    `<li><a href="${l("/docs/agents/")}">${t.agentSupport}</a></li>`,
     `<li><a href="${l("/releases/")}">${t.releases}</a></li>`,
   ].join("");
 

@@ -11,7 +11,6 @@ import { diagramFigure, diagramTitle } from "./src/diagram.mjs";
 import {
   applyPage,
   docPage,
-  githubUrl,
   homePage,
   localize,
   locales,
@@ -238,9 +237,10 @@ write(
 
 > AIDCSim is an engineering simulation platform for AI data centers: modeling 1–200 MW GPU cluster load curves, liquid/air cooling thermodynamics and dynamic PUE, direct-connected PV/wind/BESS/TES energy matching, HiGHS convex linear programming dispatch, Jiangsu TOU/Spot electricity markets, grid demand response, and NDRC No. 650 / GB/T 2589 compliance.
 
-- Interactive Simulator (login required): ${site}/app
-- Login: ${site}/login/
-- Source Repository: ${githubUrl}
+- Interactive Simulator (customer login required): ${site}/app
+- Customer Login: ${site}/login/
+- Apply for Tailored Workspace / Agent Access: ${site}/apply/
+- Agent Integration Guide: ${site}/docs/agents.md
 
 ## Skills
 
