@@ -187,15 +187,15 @@ export function computeTwinFrame(sim: SimulationResult, rawStepIdx: number): Twi
   const sunY = Math.max(sunSin * 38, 4);
   const sunZ = 18 - daylightFactor * 6;
 
-  // Smooth night -> dawn/dusk -> clear slate-blue sky
+  // Smooth night -> golden dawn/dusk -> architectural daylight sky
   const skyHex =
     daylightFactor < 0.25
-      ? lerpColorHex("#070d19", "#132238", daylightFactor / 0.25)
-      : lerpColorHex("#132238", "#1e3a5f", (daylightFactor - 0.25) / 0.75);
+      ? lerpColorHex("#0b1324", "#1b2e4b", daylightFactor / 0.25)
+      : lerpColorHex("#1b2e4b", "#2a4c77", (daylightFactor - 0.25) / 0.75);
   const fogHex =
     daylightFactor < 0.25
-      ? lerpColorHex("#070d19", "#0e1a2e", daylightFactor / 0.25)
-      : lerpColorHex("#0e1a2e", "#162b46", (daylightFactor - 0.25) / 0.75);
+      ? lerpColorHex("#0b1324", "#15253d", daylightFactor / 0.25)
+      : lerpColorHex("#15253d", "#223f64", (daylightFactor - 0.25) / 0.75);
 
   // Coolant supply & return temperatures based on cooling architecture + wet-bulb temp
   const baseSupply =
