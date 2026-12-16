@@ -2,10 +2,11 @@ import {
   Activity,
   BarChart3,
   BookOpen,
+  Box,
   Compass,
   Sliders,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import {
   type AuthUser,
   downloadExport,
@@ -24,6 +25,8 @@ import { ResearchMethodologyView } from "./components/ResearchMethodologyView";
 import { SidebarControls } from "./components/SidebarControls";
 import { SizingOptimizerView } from "./components/SizingOptimizerView";
 import { TypicalDayView } from "./components/TypicalDayView";
+
+const DigitalTwin3DView = lazy(() => import("./components/twin/DigitalTwin3DView"));
 import { DEFAULT_CONFIG } from "./engine/presets";
 import { useI18n } from "./i18n";
 import {
@@ -53,7 +56,7 @@ export function App() {
   const [simResult, setSimResult] = useState<SimulationResult | null>(null);
   const [sizingResult, setSizingResult] = useState<SizingOptimizationResult | null>(null);
   const [researchCatalog, setResearchCatalog] = useState<ResearchCatalog | null>(null);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("typical");
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("twin");
   const [loading, setLoading] = useState(false);
   const [sizingLoading, setSizingLoading] = useState(false);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
@@ -195,6 +198,7 @@ export function App() {
   }
 
   const allTabs: Array<{ id: WorkspaceTab; label: string; icon: typeof Activity }> = [
+    { id: "twin", label: t("tabs.twin"), icon: Box },
     { id: "typical", label: t("tabs.typical"), icon: Activity },
     { id: "annual", label: t("tabs.annual"), icon: BarChart3 },
     { id: "dr", label: t("tabs.dr"), icon: Sliders },
@@ -260,6 +264,22 @@ export function App() {
               );
             })}
           </div>
+
+          {simResult && activeTab === "twin" && (
+            <Suspense
+              fallback={
+                <div className="flex h-[540px] items-center justify-center rounded-2xl border border-slate-200 bg-slate-950 text-sm text-slate-300">
+                  {t("twin.loading3d")}
+                </div>
+              }
+            >
+              <DigitalTwin3DView
+                sim={simResult}
+                selectedDay={config.typical_day}
+                onSelectDay={(d) => handlePatchConfig({ typical_day: d })}
+              />
+            </Suspense>
+          )}
 
           {simResult && activeTab === "typical" && (
             <TypicalDayView

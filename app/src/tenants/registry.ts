@@ -1,7 +1,7 @@
 import { DEFAULT_CONFIG, SCENARIO_PRESETS } from "../engine/presets";
 import type { ScenarioPreset } from "../types/simulation";
 
-export type WorkspaceTab = "typical" | "annual" | "dr" | "sizing" | "research";
+export type WorkspaceTab = "twin" | "typical" | "annual" | "dr" | "sizing" | "research";
 
 export interface TenantWorkspace {
   id: string;
@@ -76,8 +76,8 @@ export const TENANT_WORKSPACES: Record<string, TenantWorkspace> = {
     subtitleZh: "常州项目 · 两高论证 / 绿电直连 (650号文) / 算力柔性调度与江苏电力市场联合仿真",
     subtitleEn:
       "Changzhou Project · Energy Review / Green Direct (No. 650) / Flexible Computing & Jiangsu Market",
-    enabledTabs: ["typical", "annual", "dr", "sizing", "research"],
-    defaultTab: "typical",
+    enabledTabs: ["twin", "typical", "annual", "dr", "sizing", "research"],
+    defaultTab: "twin",
     presets: SCENARIO_PRESETS,
   },
   generic: {
@@ -90,8 +90,8 @@ export const TENANT_WORKSPACES: Record<string, TenantWorkspace> = {
     titleEn: "AIDCSim Power & Thermal Studio",
     subtitleZh: "通用多尺度 AI 算力负荷 · 制冷热力学 · 源网荷储协同与电力市场联合仿真",
     subtitleEn: "Multi-scale AI workload, cooling thermodynamics, renewable microgrid & market simulation",
-    enabledTabs: ["typical", "annual", "dr", "sizing", "research"],
-    defaultTab: "typical",
+    enabledTabs: ["twin", "typical", "annual", "dr", "sizing", "research"],
+    defaultTab: "twin",
     presets: GENERIC_PRESETS,
   },
 };

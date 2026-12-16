@@ -27,10 +27,86 @@ function Pill({ ok }: { ok: boolean }) {
 export function AnnualComplianceView({ sim }: AnnualComplianceViewProps) {
   const { locale, t } = useI18n();
   const { kpis, monthly, ldc } = sim;
+    const en = kpis.energy;
   const g = kpis.green_direct_650;
   const ef = kpis.efficiency;
   const dh = kpis.dual_high_review;
   const ec = kpis.economics;
+
+  const annualSankeyOption = useMemo<echarts.EChartsCoreOption>(() => {
+    const pv = Math.max(en.total_pv_mwh, 0);
+    const wind = Math.max(en.total_wind_mwh, 0);
+    const gridIn = Math.max(en.total_grid_import_mwh, 0);
+    const it = Math.max(en.total_it_mwh, 1);
+    const cool = Math.max(en.total_cooling_mwh, 1);
+    const elecLoss = Math.max(en.total_facility_mwh - en.total_it_mwh - en.total_cooling_mwh, 1);
+    const gridOut = Math.max(en.total_grid_export_mwh, 0);
+    const curt = Math.max(en.total_curtail_mwh, 0);
+
+    const nPv = t("twin.sankeyPv");
+    const nWind = t("twin.sankeyWind");
+    const nGridIn = t("twin.sankeyGridIn");
+    const nBus = t("twin.sankeyBus");
+    const nIt = t("twin.sankeyIt");
+    const nCool = t("twin.sankeyCool");
+    const nLoss = t("twin.sankeyLoss");
+    const nGridOut = t("twin.sankeyGridOut");
+    const nCurt = t("twin.sankeyCurtail");
+
+    const links: Array<{ source: string; target: string; value: number }> = [];
+    if (pv > 1) links.push({ source: nPv, target: nBus, value: Math.round(pv) });
+    if (wind > 1) links.push({ source: nWind, target: nBus, value: Math.round(wind) });
+    if (gridIn > 1) links.push({ source: nGridIn, target: nBus, value: Math.round(gridIn) });
+    links.push({ source: nBus, target: nIt, value: Math.round(it) });
+    links.push({ source: nBus, target: nCool, value: Math.round(cool) });
+    links.push({ source: nBus, target: nLoss, value: Math.round(elecLoss) });
+    if (gridOut > 1) links.push({ source: nBus, target: nGridOut, value: Math.round(gridOut) });
+    if (curt > 1) links.push({ source: nBus, target: nCurt, value: Math.round(curt) });
+
+    const used = new Set<string>();
+    for (const l of links) {
+      used.add(l.source);
+      used.add(l.target);
+    }
+    const colors: Record<string, string> = {
+      [nPv]: "#F59E0B",
+      [nWind]: "#14B8A6",
+      [nGridIn]: "#64748B",
+      [nBus]: "#0F172A",
+      [nIt]: "#4F46E5",
+      [nCool]: "#06B6D4",
+      [nLoss]: "#94A3B8",
+      [nGridOut]: "#10B981",
+      [nCurt]: "#E11D48",
+    };
+
+    return {
+      tooltip: {
+        trigger: "item",
+        formatter: (p: { name?: string; value?: number }) =>
+          `${p.name ?? ""}: <b>${typeof p.value === "number" ? p.value.toLocaleString() : ""} MWh</b>`,
+      },
+      series: [
+        {
+          type: "sankey",
+          left: 16,
+          right: 118,
+          top: 12,
+          bottom: 12,
+          nodeWidth: 16,
+          nodeGap: 14,
+          emphasis: { focus: "adjacency" },
+          lineStyle: { color: "gradient", curveness: 0.5, opacity: 0.45 },
+          label: { fontSize: 11.5, color: "#1e293b" },
+          data: Array.from(used).map((name) => ({
+            name,
+            itemStyle: { color: colors[name] ?? "#475569" },
+          })),
+          links,
+        },
+      ],
+    };
+  }, [en, t]);
 
   const monthlyOption = useMemo<echarts.EChartsCoreOption>(
     () => ({
@@ -289,6 +365,19 @@ export function AnnualComplianceView({ sim }: AnnualComplianceViewProps) {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Annual Full-Chain Energy Sankey */}
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-slate-900">
+            {t("annual.sankeyTitle")}
+          </h3>
+          <span className="font-mono text-xs text-slate-500 tabular-nums">
+            {en.total_facility_mwh.toLocaleString()} MWh/yr
+          </span>
+        </div>
+        <EChartBox option={annualSankeyOption} height={260} />
       </div>
 
       {/* Charts */}

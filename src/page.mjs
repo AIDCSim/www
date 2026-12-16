@@ -128,6 +128,14 @@ const ui = {
     viewDocs: "查阅技术文档",
     features: [
       {
+        tag: "3D 数字孪生 · 空间仿真",
+        title: "智算园区 3D 建模、24 小时回放与机柜级热力云图",
+        desc: "基于 WebGL 实时渲染智算主机楼（64 组 GPU 机柜阵列、冷通道、列间液冷 CDU）、旋转冷却塔、动态水位水蓄冷罐、直连光伏风电、储能方阵与变电站并网点，支持 96 时段回放、能量/冷媒粒子流场与点击遥测。",
+        shot: "/shots/digital-twin-3d.png",
+        alt: "AIDCSim 3D 智算中心数字孪生全景与实时能量流向截图",
+        href: "/docs/cooling/",
+      },
+      {
         tag: "热力耦合 · 源网荷储",
         title: "负荷-冷量-电耗与分时/现货电价同屏联动",
         desc: "IT 算力任务曲线实时驱动冷板液冷、风冷或浸没液冷热负荷，结合当地室外湿球温度动态计算 COP 与实时 PUE，并在分时或现货电价下协同调度光伏、风电、储能与水蓄冷罐。",
@@ -272,6 +280,14 @@ const ui = {
     backHome: "← Back to Home",
     viewDocs: "Browse Docs",
     features: [
+      {
+        tag: "3D Digital Twin · Spatial Simulation",
+        title: "Interactive 3D AI data center campus, 24h playback & rack thermal maps",
+        desc: "Real-time WebGL digital twin modeling GPU compute racks, cold-aisle containment, liquid-cooling CDUs, spinning cooling towers, dynamic TES tank thermocline, direct PV/wind, LFP BESS yard, and 110kV substation with animated power & coolant flows.",
+        shot: "/shots/digital-twin-3d.png",
+        alt: "AIDCSim 3D AI data center digital twin scene",
+        href: "/en/docs/cooling/",
+      },
       {
         tag: "Thermal Coupling · Source-Grid-Load",
         title: "IT load, cooling COP, dynamic PUE, and tariff dispatch in one view",
