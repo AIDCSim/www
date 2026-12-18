@@ -9,12 +9,25 @@
     "build:site": "node build.mjs",
     "build:app": "npm --prefix app run build",
     "build": "node build.mjs && npm --prefix app run build",
-    "test": "npm --prefix app run typecheck && npm --prefix app run lint && npm --prefix app run test",
-    "dev": "npm run build && node serve.mjs"
+    "check:worker": "tsc --noEmit -p tsconfig.worker.json",
+    "check:catalog": "tsx scripts/check-catalog.ts",
+    "test:worker": "tsx --test tests/*.test.ts",
+    "test": "node build.mjs && npm run check:worker && npm run check:catalog && npm run test:worker && npm --prefix app run typecheck && npm --prefix app run lint && npm --prefix app run test",
+    "dev": "npm run build && wrangler dev --port 8787"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^22.20.8",
     "marked": "^16.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
     "wrangler": "^4.152.0",
     "yaml": "^2.8.0"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "^1.6.4",
+    "hono": "^4.13.27",
+    "rungent": "^0.15.6",
+    "zod": "^4.6.7"
   }
 }

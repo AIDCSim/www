@@ -1,10 +1,10 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { type ReactNode, createContext, useCallback, useContext, useEffect, useState } from "react";
 import enMessages from "./messages/en.json";
 import zhMessages from "./messages/zh.json";
 
 export type Locale = "zh" | "en";
 
-const catalogs: Record<Locale, Record<string, any>> = {
+const catalogs: Record<Locale, Record<string, unknown>> = {
   zh: zhMessages,
   en: enMessages,
 };
@@ -17,16 +17,30 @@ interface I18nContextValue {
 
 const I18nContext = createContext<I18nContextValue | null>(null);
 
+function readInitialLocale(): Locale {
+  if (typeof document !== "undefined") {
+    const match = document.cookie.match(/(?:^|;\s*)aidcsim_lang=(zh|en)\b/);
+    if (match?.[1] === "en" || match?.[1] === "zh") return match[1];
+  }
+  return "zh";
+}
+
+function writeLocaleCookie(loc: Locale): void {
+  if (typeof document !== "undefined") {
+    document.cookie = `aidcsim_lang=${loc}; Path=/; Max-Age=${60 * 60 * 24 * 60}; SameSite=Lax`;
+  }
+}
+
 export function formatMessage(
   locale: Locale,
   key: string,
   params?: Record<string, string | number>,
 ): string {
   const parts = key.split(".");
-  let cur: any = catalogs[locale];
+  let cur: unknown = catalogs[locale];
   for (const part of parts) {
-    if (cur && typeof cur === "object" && part in cur) {
-      cur = cur[part];
+    if (cur && typeof cur === "object" && part in (cur as Record<string, unknown>)) {
+      cur = (cur as Record<string, unknown>)[part];
     } else {
       return key;
     }
@@ -39,15 +53,23 @@ export function formatMessage(
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocale] = useState<Locale>("zh");
-  const t = (key: string, params?: Record<string, string | number>) =>
-    formatMessage(locale, key, params);
+  const [locale, setLocaleState] = useState<Locale>(readInitialLocale);
 
-  return (
-    <I18nContext.Provider value={{ locale, setLocale, t }}>
-      {children}
-    </I18nContext.Provider>
+  useEffect(() => {
+    writeLocaleCookie(locale);
+  }, [locale]);
+
+  const setLocale = useCallback((loc: Locale) => {
+    writeLocaleCookie(loc);
+    setLocaleState(loc);
+  }, []);
+
+  const t = useCallback(
+    (key: string, params?: Record<string, string | number>) => formatMessage(locale, key, params),
+    [locale],
   );
+
+  return <I18nContext.Provider value={{ locale, setLocale, t }}>{children}</I18nContext.Provider>;
 }
 
 export function useI18n(): I18nContextValue {

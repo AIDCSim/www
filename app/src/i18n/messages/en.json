@@ -300,5 +300,45 @@
     "rackMatrixTitle": "Compute Hall 4×16 Rack Thermal & Load Matrix",
     "rackMatrixSub": "Peak {max}°C · Avg Util {util}%",
     "rackMatrixHint": "Click any rack cell to fly the 3D camera into the compute hall and inspect rack power & thermal delta-T."
+  },
+  "assistant": {
+    "name": "AIDCSim Assistant",
+    "searchButton": "Search workspace & docs",
+    "openButton": "AI Assistant",
+    "sug1": "Does the active configuration pass NDRC No. 650 and the PUE ceiling?",
+    "sug2": "Find the lowest-LCOE PV × BESS sizing that meets the 2030 >=35% green share rule",
+    "sug3": "What happens to self-use ratio and LCOE if PV is reduced to 15 MWp with 25 MWh BESS?",
+    "sug4": "Save the current configuration as 'Changzhou 7.5MW Filing Candidate'",
+    "connect": {
+      "title": "Personal Access Token (MCP & CLI)",
+      "subtitle": "Generate a Bearer token (aidcsim_pat_…) to connect Claude Code, Cursor, or rungent-cli to this workspace as your account.",
+      "nameLabel": "Token name",
+      "namePlaceholder": "e.g. claude-code-aidcsim",
+      "nameRequired": "Enter a token name (1–60 characters).",
+      "expiryLabel": "Expiration",
+      "expiry30d": "30 days",
+      "expiry90d": "90 days",
+      "expiry365d": "365 days",
+      "expiryNever": "No expiration",
+      "createdBanner": "Token created and filled into the commands below (shown once).",
+      "generate": "Generate token",
+      "regenerate": "Generate another token",
+      "generating": "Generating…",
+      "activeTokens": "Active tokens ({count})",
+      "revoke": "Revoke",
+      "createFailed": "Failed to generate token.",
+      "revokeFailed": "Failed to revoke token."
+    }
+  },
+  "scenarios": {
+    "savedLabel": "Saved Scenarios",
+    "saveCurrent": "Save Scenario",
+    "saveTitle": "Save Current Simulation Scenario",
+    "namePlaceholder": "Scenario name, e.g. Changzhou 7.5MW Optimal",
+    "notesPlaceholder": "Engineering notes (optional)",
+    "confirmSave": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "deleteConfirm": "Delete this saved scenario"
   }
 }
