@@ -1,17 +1,23 @@
+import { useDock, useSearchPalette } from "@rungent/react";
 import {
   Activity,
   BookOpen,
+  Bookmark,
+  BookmarkPlus,
   Download,
   FileSpreadsheet,
   FileText,
   Globe,
   Home,
   LogOut,
+  Search,
   SlidersHorizontal,
+  Sparkles,
   User,
+  X,
 } from "lucide-react";
-import { useState } from "react";
-import type { AuthUser } from "../api/client";
+import { type FormEvent, useState } from "react";
+import type { AuthUser, SavedScenarioSummary } from "../api/client";
 import { useI18n } from "../i18n";
 import type { TenantWorkspace } from "../tenants/registry";
 import type { ScenarioPreset, SimulationConfig } from "../types/simulation";
@@ -21,6 +27,11 @@ interface HeaderProps {
   presets: ScenarioPreset[];
   activePresetId: string | null;
   onSelectPreset: (preset: ScenarioPreset) => void;
+  savedScenarios: SavedScenarioSummary[];
+  activeScenarioId: string | null;
+  onSelectSavedScenario: (id: string) => void;
+  onSaveScenario: (name: string, notes: string) => Promise<void>;
+  onDeleteSavedScenario: (id: string) => Promise<void>;
   config: SimulationConfig;
   loading: boolean;
   latencyMs: number | null;
@@ -35,6 +46,11 @@ export function Header({
   presets,
   activePresetId,
   onSelectPreset,
+  savedScenarios,
+  activeScenarioId,
+  onSelectSavedScenario,
+  onSaveScenario,
+  onDeleteSavedScenario,
   loading,
   latencyMs,
   onExport,
@@ -43,16 +59,39 @@ export function Header({
   onLogout,
 }: HeaderProps) {
   const { locale, setLocale, t } = useI18n();
+  const palette = useSearchPalette();
+  const dock = useDock();
   const [exportOpen, setExportOpen] = useState(false);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [scenarioName, setScenarioName] = useState("");
+  const [scenarioNotes, setScenarioNotes] = useState("");
+  const [savingScenario, setSavingScenario] = useState(false);
 
+  const isMac =
+    typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
   const homeHref = locale === "zh" ? "/" : "/en/";
   const docsHref = locale === "zh" ? "/docs/" : "/en/docs/";
   const titleText = locale === "zh" ? workspace.titleZh : workspace.titleEn;
   const subtitleText = locale === "zh" ? workspace.subtitleZh : workspace.subtitleEn;
 
+  async function handleSaveSubmit(e: FormEvent) {
+    e.preventDefault();
+    const trimmed = scenarioName.trim();
+    if (!trimmed) return;
+    setSavingScenario(true);
+    try {
+      await onSaveScenario(trimmed, scenarioNotes.trim());
+      setScenarioName("");
+      setScenarioNotes("");
+      setSaveOpen(false);
+    } finally {
+      setSavingScenario(false);
+    }
+  }
+
   return (
     <header className="sticky top-0 z-30 border-b border-slate-800 bg-[#0B1221] text-slate-100 shadow-sm">
-      <div className="mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 lg:px-5">
+      <div className="mx-auto flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 lg:px-5">
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
@@ -90,12 +129,12 @@ export function Header({
             <h1 className="truncate text-sm font-semibold tracking-tight text-white sm:text-base">
               {titleText}
             </h1>
-            <p className="hidden truncate text-[11px] text-slate-400 md:block">{subtitleText}</p>
+            <p className="hidden truncate text-[11px] text-slate-400 xl:block">{subtitleText}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <nav className="hidden items-center gap-1 lg:flex">
+          <nav className="hidden items-center gap-1 xl:flex">
             <a
               href={homeHref}
               className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
@@ -111,6 +150,43 @@ export function Header({
               {t("app.navDocs")}
             </a>
           </nav>
+
+          <button
+            type="button"
+            onClick={() => palette.open()}
+            aria-label={t("assistant.searchButton")}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-700 hover:text-white"
+          >
+            <Search className="h-3.5 w-3.5 text-slate-400" />
+            <span className="hidden md:inline">{t("assistant.searchButton")}</span>
+            <kbd className="hidden rounded border border-slate-600 px-1 font-sans text-[10px] text-slate-400 md:inline">
+              {isMac ? "⌘K" : "Ctrl K"}
+            </kbd>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => dock.setOpen(!dock.open)}
+            aria-label={t("assistant.openButton")}
+            aria-expanded={dock.open}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+              dock.open
+                ? "border-emerald-400/70 bg-emerald-500 text-slate-950 shadow-xs"
+                : "border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 hover:text-emerald-200"
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>{t("assistant.openButton")}</span>
+            <kbd
+              className={`hidden rounded border px-1 font-sans text-[10px] sm:inline ${
+                dock.open
+                  ? "border-slate-900/30 text-slate-900"
+                  : "border-emerald-500/30 text-emerald-300/80"
+              }`}
+            >
+              {isMac ? "⌘J" : "Ctrl J"}
+            </kbd>
+          </button>
 
           <div className="hidden items-center gap-1.5 rounded-full bg-slate-800/90 px-2.5 py-1 text-[11px] text-slate-300 2xl:flex">
             <Activity
@@ -129,10 +205,10 @@ export function Header({
             <button
               type="button"
               onClick={() => setExportOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-100 transition hover:bg-slate-700"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-100 transition hover:bg-slate-700"
             >
               <Download className="h-3.5 w-3.5 text-emerald-400" />
-              <span className="hidden sm:inline">{t("app.exportMenu")}</span>
+              <span className="hidden lg:inline">{t("app.exportMenu")}</span>
             </button>
             {exportOpen && (
               <>
@@ -192,7 +268,7 @@ export function Header({
                 title={`${t("app.signedInAs")}: ${user.username} (${user.organization})`}
               >
                 <User className="h-3.5 w-3.5 text-emerald-400" />
-                <span className="max-w-[140px] truncate">{user.name || user.username}</span>
+                <span className="max-w-[120px] truncate">{user.name || user.username}</span>
               </span>
               <button
                 type="button"
@@ -209,13 +285,13 @@ export function Header({
       </div>
 
       {presets.length > 0 && (
-        <div className="border-t border-slate-800/90 bg-slate-900/70 px-4 py-1.5 lg:px-5">
+        <div className="relative border-t border-slate-800/90 bg-slate-900/70 px-4 py-1.5 lg:px-5">
           <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
             <span className="shrink-0 text-[11px] font-medium text-slate-400">
               {t("controls.presetsTitle")}:
             </span>
             {presets.map((p) => {
-              const active = activePresetId === p.id;
+              const active = activePresetId === p.id && !activeScenarioId;
               return (
                 <button
                   key={p.id}
@@ -232,7 +308,111 @@ export function Header({
                 </button>
               );
             })}
+
+            {savedScenarios.length > 0 && (
+              <>
+                <span className="mx-1 h-3.5 w-px shrink-0 bg-slate-700" />
+                <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-cyan-300/90">
+                  <Bookmark className="h-3 w-3" />
+                  {t("scenarios.savedLabel")}:
+                </span>
+                {savedScenarios.map((scn) => {
+                  const active = activeScenarioId === scn.id;
+                  return (
+                    <span
+                      key={scn.id}
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-full pl-2.5 pr-1.5 py-0.5 text-xs font-medium transition ${
+                        active
+                          ? "bg-cyan-400 text-slate-950 shadow-sm"
+                          : "bg-slate-800/90 text-cyan-200 ring-1 ring-cyan-500/30 hover:bg-slate-700"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onSelectSavedScenario(scn.id)}
+                        className="truncate max-w-[180px]"
+                        title={`${scn.name} · IT ${scn.it_power_mw}MW · PUE ${scn.annual_pue}`}
+                      >
+                        {scn.name}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void onDeleteSavedScenario(scn.id);
+                        }}
+                        aria-label={`${t("scenarios.deleteConfirm")}: ${scn.name}`}
+                        title={t("scenarios.deleteConfirm")}
+                        className={`rounded-full p-0.5 transition ${
+                          active
+                            ? "text-slate-800 hover:bg-slate-950/15"
+                            : "text-slate-400 hover:bg-rose-500/20 hover:text-rose-300"
+                        }`}
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  );
+                })}
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setSaveOpen((v) => !v)}
+              className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-cyan-500/50 hover:bg-slate-700 hover:text-white"
+            >
+              <BookmarkPlus className="h-3 w-3 text-cyan-400" />
+              {t("scenarios.saveCurrent")}
+            </button>
           </div>
+
+          {saveOpen && (
+            <>
+              <div className="fixed inset-0 z-10" onClick={() => setSaveOpen(false)} />
+              <form
+                onSubmit={(e) => void handleSaveSubmit(e)}
+                className="absolute right-4 z-20 mt-2 w-80 space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-slate-800 shadow-2xl"
+              >
+                <div className="text-xs font-semibold text-slate-900">
+                  {t("scenarios.saveTitle")}
+                </div>
+                <input
+                  type="text"
+                  required
+                  maxLength={80}
+                  value={scenarioName}
+                  onChange={(e) => setScenarioName(e.target.value)}
+                  placeholder={t("scenarios.namePlaceholder")}
+                  className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-600"
+                />
+                <input
+                  type="text"
+                  maxLength={300}
+                  value={scenarioNotes}
+                  onChange={(e) => setScenarioNotes(e.target.value)}
+                  placeholder={t("scenarios.notesPlaceholder")}
+                  className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-600"
+                />
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setSaveOpen(false)}
+                    className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                  >
+                    {t("scenarios.cancel")}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingScenario || !scenarioName.trim()}
+                    className="rounded-lg bg-slate-900 px-3 py-1 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                  >
+                    {savingScenario ? t("scenarios.saving") : t("scenarios.confirmSave")}
+                  </button>
+                </div>
+              </form>
+            </>
+          )}
         </div>
       )}
     </header>

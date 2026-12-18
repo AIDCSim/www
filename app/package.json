@@ -13,6 +13,7 @@
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@rungent/react": "^0.15.6",
     "echarts": "^5.6.0",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",

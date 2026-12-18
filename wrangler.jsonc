@@ -1,8 +1,11 @@
-// AIDCSim product, documentation, authentication worker & interactive simulator on aidcsim.com.
+// AIDCSim product, documentation, authentication, Rungent assistant & interactive simulator on aidcsim.com.
 {
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "aidcsim-www",
-  "main": "worker/index.ts",
-  "compatibility_date": "2026-10-01",
+  "main": "worker/main.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -16,6 +19,11 @@
       "/en/login",
       "/en/login/*",
       "/api/*",
+      "/rungent/*",
+      "/mcp",
+      "/skill.md",
+      "/llms.txt",
+      "/.well-known/*",
       "/zh",
       "/zh/*",
       "/workloads",
@@ -36,8 +44,35 @@
       "/agents/*"
     ]
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aidcsim",
+      "database_id": "de9d10b8-7946-4aff-b119-fd1a0181868d",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "RUNGENT",
+        "class_name": "RungentSession"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["RungentSession"]
+    }
+  ],
+  "vars": {
+    "PUBLIC_ORIGIN": "https://aidcsim.com",
+    "TOKENFACT_BASE_URL": "https://tf.saidc.cn/v1"
+  },
   "routes": [
     { "pattern": "aidcsim.com", "custom_domain": true },
     { "pattern": "www.aidcsim.com", "custom_domain": true }
   ]
+  // Secrets: AUTH_SECRET, RUNGENT_SIGNING_KEY, RUNGENT_SECRET, TOKENFACT_API_KEY
 }

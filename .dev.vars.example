@@ -1,0 +1,19 @@
+# Public origin of AIDCSim (no trailing slash). For local wrangler dev, use http://localhost:8787
+PUBLIC_ORIGIN=http://localhost:8787
+
+# Session signing secret (>= 32 bytes)
+AUTH_SECRET=
+
+# Rungent Ed25519 private JWK (one-line JSON from `npx rungent keys generate --kid aidcsim-2026-12`)
+RUNGENT_SIGNING_KEY=
+
+# Rungent settings seal secret (`openssl rand -base64 48`)
+RUNGENT_SECRET=
+
+# TokenFact OpenAI-compatible gateway key (`https://tf.saidc.cn/v1`)
+TOKENFACT_BASE_URL=https://tf.saidc.cn/v1
+TOKENFACT_API_KEY=
+
+# Optional direct Alibaba Cloud DashScope key or custom RUNGENT_MODELS JSON object override
+DASHSCOPE_API_KEY=
+RUNGENT_MODELS=

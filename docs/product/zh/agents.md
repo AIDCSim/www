@@ -1,41 +1,63 @@
 ---
-title: Agent 接入与调用
+title: Agent 接入与 Rungent 助手
 group: Agent 与集成
-description: 通过 skill.md、llms.txt、Markdown 镜像与客户专属云端接口，将 AIDCSim 算电协同仿真能力无缝接入 AI Agent 工作流。
+description: "通过工作台内置 Rungent 智算助手（⌘J）、⌘K 全局搜索、Streamable HTTP MCP（/mcp）、rungent-cli、skill.md 与个人访问令牌驱动 AIDCSim。"
 order: 6
 ---
 
-# Agent 接入与调用
+# Agent 接入与 Rungent 助手
 
-## 云端托管与 Agent 原生设计
+## 基于 Rungent 的 Agent 原生架构
 
-AIDCSim 采用全云端托管与一客一工作台交付模式，免除本地部署与环境运维，并原生面向 AI Agent（编码 Agent、科研 Agent 与企业智能体）设计：文档、模型边界、合规红线与仿真接口均以结构化纯文本和 JSON 暴露，便于 Agent 直接读取与编排。
+AIDCSim 基于 [rungent](https://rungent.dev) 与带 `x-rungent` 标注的 OpenAPI 3.1 目录（`/api/openapi.json`）构建。工作台内置 AI 助手侧栏、Streamable HTTP MCP 服务、`rungent-cli` 命令行、`/skill.md`、`/llms.txt` 与 `⌘K` 全局搜索共享同一套权限模型：所有操作均严格以当前登录客户账号身份执行，并由服务端校验 Ed25519 签名的 `Rungent-Assertion` 委托断言与防重放令牌。
 
-## 机器可读入口
+## 核心接入入口
 
-AI Agent 无需抓取渲染后的 HTML，可直接读取 `aidcsim.com` 上的标准纯文本入口：
+| 接入面 | 路径 / 快捷键 | 用途说明 |
+|---|---|---|
+| 工作台内置 AI 助手 | `/app`（`⌘J` / `Ctrl J`） | 自动感知当前屏幕三维数字孪生与仿真参数，支持文档引用 `[n]` 与写操作审批卡片 |
+| 全局联合搜索 | `/app`（`⌘K` / `Ctrl K`） | 跨已保存方案、预设场景、GPU 架构、仿真视图与技术文档秒级检索跳转 |
+| Streamable HTTP MCP | `https://aidcsim.com/mcp` | 使用个人访问令牌将 Claude Code、Cursor、Codex 等编码/科研 Agent 直接接入 |
+| 命令行工具 CLI | `npx @rungent/cli login https://aidcsim.com` | 在终端与自动化脚本中运行耦合仿真、容量寻优与方案管理 |
+| 动态 Agent Skill | `/skill.md` | 动态生成技能定义（携带 Bearer 令牌时输出当前租户完整可用工具清单） |
+| 索引与全量语料 | `/llms.txt` · `/llms-full.txt` | 机器可读站点导航索引及全量中英文技术文档拼接纯文本 |
+| 委托验签公钥集 | `/.well-known/rungent-keys.json` | 用于核验 `Rungent-Assertion` 请求签名与防篡改的 Ed25519 JWK 公钥 |
 
-| 入口路径 | 说明 |
-|---|---|
-| `/skill.md` | 标准 Agent Skill 指令文件，定义仿真参数边界与典型调用步骤 |
-| `/llms.txt` | 全站索引与中文/英文文档导航清单 |
-| `/llms-full.txt` | 全部技术文档的完整拼接纯文本，适合单次上下文加载 |
-| `/docs/<slug>.md` | 任意中文文档页面的纯 Markdown 镜像（英文位于 `/en/docs/<slug>.md`） |
-| `/releases.md` | 按时间倒序排列的引擎版本发布说明 |
+## 连接外部 Agent（MCP 与 CLI）
 
-## 客户专属工作台与 Agent 工具链
+1. 在 `/login/` 登录客户账号并进入 `/app` 仿真工作台。
+2. 打开右侧 AI 助手侧栏（`⌘J` / `Ctrl J`），点击顶部 **接入（Connect）** 按钮。
+3. 生成个人访问令牌（`aidcsim_pat_...`），即可一键接入主流 Agent 与 CLI：
 
-已开通专属工作台的企业客户，可将自身租户的定制模型与参数边界接入内部 Agent 编排平台：
+```bash
+# Claude Code / Streamable HTTP MCP 接入
+claude mcp add --transport http aidcsim https://aidcsim.com/mcp \
+  --header "Authorization: Bearer aidcsim_pat_<您的令牌>"
 
-1. **身份认证与租户隔离**：每个客户租户拥有独立账号与专属访问凭证，Agent 调用自动绑定该客户的区域气象、电价政策与合规模板。
-2. **多方案批量仿真**：支持以结构化 JSON 驱动 15 分钟典型日调度、全年 8,760 小时运行核算与 1Hz 秒级瞬态分析。
-3. **源储容量寻优与红线校核**：自动执行光伏 × 储能多维容量扫描，筛选满足绿电自发自用、绿电消费占比与余电上网红线的最低 LCOE 方案。
-4. **工程交付物自动生成**：直接输出 96 点 / 8,760 点原始数据 CSV 与结构化 Markdown 论证报告，无缝衔接后续可研报告撰写与审批流。
+# 终端 CLI (@rungent/cli) 登录与调用
+npx @rungent/cli login https://aidcsim.com
+rungent-cli preset list
+rungent-cli sim run --preset-id changzhou_7_5mw_green
+rungent-cli sim sizing --grid-points 7
+```
 
-> 如需为您的企业 Agent 开通专属 API 令牌或 MCP 工具接入，请通过[申请开通](/apply/)表单备注您的 Agent 集成需求。
+> 如尚未开通企业专属工作台账号，请前往[申请开通](/apply/)提交规划算力规模与区域电网场景需求。
 
-## 典型 Agent 自动化场景
+## 开放操作目录（x-rungent）
 
-- **敏感性分析流水线**：由 Agent 自动遍历多组 IT 装机规模、液冷方案与电价场景，汇总 PUE、综合能耗与投资回收期对比表。
-- **可研与能评报告起草**：Agent 读取仿真返回的 JSON 指标与 `/docs/compliance.md` 政策口径，自动生成带校核结论的申报材料初稿。
-- **方案变更回归核验**：当项目机柜上架节奏、光伏装机或分时电价调整时，由 Agent 自动重跑 8,760h 仿真并输出差异摘要。
+所有工具严格隔离在当前登录租户的工作台作用域内；凡涉及写操作（`create`、`update`、`delete`）均强制弹出确认卡片或交互审批，未经用户批准不会修改任何数据：
+
+| 操作名称 | HTTP 路由 | 类型 | CLI 命令 | 功能说明 |
+|---|---|---|---|---|
+| `whoami` | `GET /api/identity` | `read` | — | 解析当前登录用户、所属客户租户与语言偏好 |
+| `search_workspace` | `GET /api/search` | `read` | `search <q>` | 检索已保存方案、工程预设、GPU 硬件、视图与合规政策 |
+| `list_presets` | `GET /api/presets` | `read` | `preset list` | 列出当前租户工程场景预设及 GPU 集群硬件热力学画像 |
+| `get_research_catalog` | `GET /api/research` | `read` | `research list` | 读取 650号文、GB/T 2589 政策红线、耦合方程与开源对标基准 |
+| `run_simulation` | `POST /api/simulate` | `read` | `sim run` | 执行 15 分钟典型日、8,760h 全年合规与 1Hz 秒级瞬态联合仿真 |
+| `optimize_pv_bess_sizing` | `POST /api/optimize-sizing` | `read` | `sim sizing` | 执行全年 8,760h 光伏 × 储能容量扫描，定位满足 650号文最低 LCOE 配比 |
+| `generate_feasibility_report` | `POST /api/export/report` | `read` | `sim report` | 生成结构化 Markdown 可研论证、两高能评与绿电直连校核报告 |
+| `list_saved_scenarios` | `GET /api/scenarios` | `read` | `scenario list` | 列出工作台已保存仿真方案及 PUE、绿电占比、LCOE 核心指标 |
+| `get_saved_scenario` | `GET /api/scenarios/{scenario_id}` | `read` | `scenario get` | 按 ID 或方案名称读取已保存方案的完整参数与 KPI 明细 |
+| `save_scenario` | `POST /api/scenarios` | `create` | `scenario save` | 保存命名仿真方案与 KPI 快照并联动打开（需用户确认） |
+| `update_scenario` | `PATCH /api/scenarios/{scenario_id}` | `update` | `scenario update` | 更新已保存方案名称、备注或仿真参数并重算指标（需用户确认） |
+| `delete_scenario` | `DELETE /api/scenarios/{scenario_id}` | `delete` | `scenario delete` | 从工作台删除指定已保存方案（高风险操作，需用户确认） |

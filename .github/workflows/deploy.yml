@@ -1,6 +1,7 @@
 name: deploy
 
 on:
+  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
@@ -9,11 +10,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy-www
-  cancel-in-progress: false
+  group: deploy-www-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  deploy:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,8 +27,27 @@ jobs:
       - run: npm --prefix app ci --no-audit --no-fund
       - run: npm test
       - run: npm run build
-      - name: deploy https://aidcsim.com
+
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: deploy-www-prod
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm --prefix app ci --no-audit --no-fund
+      - run: npm run build
+      - name: apply D1 migrations & deploy https://aidcsim.com
         env:
+          CI: "1"
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
@@ -35,10 +55,32 @@ jobs:
             echo "::error::Missing secret CLOUDFLARE_API_TOKEN. Add it in https://github.com/AIDCSim/www/settings/secrets/actions (or AIDCSim org secrets) and re-run."
             exit 1
           fi
+          names=$(npm exec -- wrangler secret list --format json | jq -r '.[].name')
+          missing=0
+          for s in AUTH_SECRET RUNGENT_SIGNING_KEY RUNGENT_SECRET TOKENFACT_API_KEY; do
+            grep -qx "$s" <<<"$names" || { echo "::error::Worker secret $s is not set."; missing=1; }
+          done
+          exit $missing
+      - name: migrate D1 and deploy Worker
+        env:
+          CI: "1"
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npm exec -- wrangler d1 migrations apply aidcsim --remote
           npm exec -- wrangler deploy
       - name: verify live endpoints
         run: |
-          for url in "https://aidcsim.com/" "https://aidcsim.com/docs/" "https://aidcsim.com/login/" "https://aidcsim.com/apply/" "https://aidcsim.com/en/" "https://aidcsim.com/llms.txt"; do
+          for url in \
+            "https://aidcsim.com/" \
+            "https://aidcsim.com/docs/" \
+            "https://aidcsim.com/docs/agents/" \
+            "https://aidcsim.com/login/" \
+            "https://aidcsim.com/apply/" \
+            "https://aidcsim.com/en/" \
+            "https://aidcsim.com/skill.md" \
+            "https://aidcsim.com/llms.txt" \
+            "https://aidcsim.com/.well-known/rungent-keys.json"; do
             for i in $(seq 1 12); do
               code=$(curl -sS -o /dev/null -w "%{http_code}" "$url" || true)
               if [ "$code" = "200" ]; then
@@ -52,10 +94,15 @@ jobs:
               sleep 5
             done
           done
-          # Verify /app requires authentication and redirects 302 -> /login
+          curl -fsS "https://aidcsim.com/.well-known/rungent-keys.json" | grep -q '"kty":"OKP"'
+          cat_code=$(curl -sS -o /dev/null -w "%{http_code}" "https://aidcsim.com/rungent/v0/catalog")
+          if [ "$cat_code" != "401" ]; then
+            echo "::error::Expected 401 on unauthenticated /rungent/v0/catalog, got $cat_code"
+            exit 1
+          fi
           app_code=$(curl -sS -o /dev/null -w "%{http_code}" "https://aidcsim.com/app")
           if [ "$app_code" != "302" ]; then
             echo "::error::Expected 302 redirect on unauthenticated https://aidcsim.com/app, got $app_code"
             exit 1
           fi
-          echo "OK https://aidcsim.com/app unauthenticated redirect ($app_code)"
+          echo "OK live Rungent & auth gate checks passed"

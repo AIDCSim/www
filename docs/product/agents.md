@@ -1,41 +1,63 @@
 ---
-title: Agent Integration
+title: Agent Integration (Rungent & MCP)
 group: Agents & Integration
-description: Connect AI coding, research, and enterprise agents to AIDCSim via skill.md, llms.txt, Markdown doc twins, and provisioned tenant tooling.
+description: "Operate AIDCSim through the in-app Rungent assistant (⌘J), ⌘K search, Streamable HTTP MCP (/mcp), rungent-cli, skill.md, and Personal Access Tokens."
 order: 6
 ---
 
-# Agent Integration
+# Agent Integration (Rungent & MCP)
 
-## Cloud-Hosted & Agent-Native
+## Agent-Native on Rungent
 
-AIDCSim runs as a fully managed cloud platform delivering tailored customer workspaces with zero local setup. Every model specification, policy threshold, and workflow entry point is published in clean, machine-readable formats built specifically for AI agents.
+AIDCSim is built on [rungent](https://rungent.dev) over an annotated OpenAPI 3.1 catalog (`/api/openapi.json`). Every agent surface — the in-app assistant dock, the Streamable HTTP MCP server, `rungent-cli`, `/skill.md`, `/llms.txt`, and `⌘K` search — acts strictly as the signed-in customer account, carrying the user's own credential plus an Ed25519 `Rungent-Assertion` verified on every API call.
 
-## Machine-Readable Entry Points
+## Entry Points & Surfaces
 
-AI agents can inspect AIDCSim directly from `aidcsim.com` without scraping rendered HTML:
+| Surface | Path / Command | Purpose |
+|---|---|---|
+| In-App Assistant Dock | `/app` (`⌘J` / `Ctrl J`) | Context-aware engineering copilot with doc citations `[n]` and write approval cards |
+| Federated Search | `/app` (`⌘K` / `Ctrl K`) | Instant search across saved scenarios, presets, GPU profiles, studio tabs, and docs |
+| Streamable HTTP MCP | `https://aidcsim.com/mcp` | Connect Claude Code, Cursor, Codex, or custom MCP clients via Bearer PAT |
+| Command-Line Interface | `npx @rungent/cli login https://aidcsim.com` | Run simulations, sweeps, and scenario management from terminal pipelines |
+| Dynamic Agent Skill | `/skill.md` | Live skill specification (returns full tenant tool list when authenticated) |
+| Concise & Full Corpus | `/llms.txt` · `/llms-full.txt` | Machine-readable site index and concatenated Markdown technical documentation |
+| Assertion Public Keys | `/.well-known/rungent-keys.json` | Ed25519 public JWK set used to verify delegated `Rungent-Assertion` headers |
 
-| Endpoint | Purpose |
-|---|---|
-| `/skill.md` | Standard agent skill file summarizing simulation parameters and workflows |
-| `/llms.txt` | Concise site index linking all Chinese and English technical docs |
-| `/llms-full.txt` | Full concatenated Markdown corpus for single-shot context loading |
-| `/en/docs/<slug>.md` | Plain Markdown twin for every English doc page (Chinese at `/docs/<slug>.md`) |
-| `/releases.md` | Chronological engine release notes, newest first |
+## Connecting External Agents (MCP & CLI)
 
-## Tenant Workspaces & Agent Tooling
+1. Sign in to your workspace at `/en/login/` and open `/app`.
+2. Open the assistant dock (`⌘J` / `Ctrl J`) and click **Connect** in the dock header.
+3. Generate a Personal Access Token (`aidcsim_pat_...`) and connect your coding or research agent:
 
-Provisioned enterprise customers can connect their tailored AIDCSim tenant directly into automated agent pipelines:
+```bash
+# Claude Code / Streamable HTTP MCP
+claude mcp add --transport http aidcsim https://aidcsim.com/mcp \
+  --header "Authorization: Bearer aidcsim_pat_<your_token>"
 
-1. **Tenant-scoped authentication**: Each customer account and API credential automatically binds to that tenant's regional weather, tariff schedule, hardware profiles, and compliance rules.
-2. **Programmatic multi-scenario simulation**: Drive 15-minute typical-day dispatch, 8,760-hour annual energy accounting, and 1Hz AI burst transient modeling from structured JSON inputs.
-3. **Capacity frontier & policy verification**: Run multi-point PV × BESS capacity sweeps and verify green-power self-use, renewable load share, and export limits automatically.
-4. **Structured engineering artifacts**: Generate 96-step or 8,760-step CSV datasets and Markdown feasibility summaries ready for downstream reporting workflows.
+# Terminal CLI (@rungent/cli)
+npx @rungent/cli login https://aidcsim.com
+rungent-cli preset list
+rungent-cli sim run --preset-id changzhou_7_5mw_green
+rungent-cli sim sizing --grid-points 7
+```
 
-> To enable dedicated API tokens or MCP tool access for your enterprise agents, note your integration requirements in the [access application](/en/apply/).
+> Need a tailored enterprise workspace and tenant credentials? Submit your project scale and regional grid requirements via the [access application](/en/apply/).
 
-## Typical Agent Workflows
+## Exposed Operations Catalog
 
-- **Automated sensitivity sweeps**: Agents iterate across IT capacities, cooling topologies, and tariff regimes to assemble PUE, LCOE, and payback matrices.
-- **Feasibility & energy-review drafting**: Agents combine simulation KPIs with `/en/docs/compliance.md` definitions to draft structured review narratives.
-- **Continuous design regression**: Whenever rack onboarding schedules, renewable capacities, or electricity tariffs shift, agents re-run 8,760h checks and report compliance deltas.
+All operations execute within the caller's isolated tenant workspace. Mutating operations (`create`, `update`, `delete`) always require explicit user confirmation before execution:
+
+| Operation | HTTP Route | Effect | CLI Command | Description |
+|---|---|---|---|---|
+| `whoami` | `GET /api/identity` | `read` | — | Resolve signed-in user, tenant workspace, and locale |
+| `search_workspace` | `GET /api/search` | `read` | `search <q>` | Search saved scenarios, presets, hardware, views, and policies |
+| `list_presets` | `GET /api/presets` | `read` | `preset list` | List workspace engineering presets and GPU hardware profiles |
+| `get_research_catalog` | `GET /api/research` | `read` | `research list` | Read NDRC No. 650, GB/T 2589 rules, equations, and benchmarks |
+| `run_simulation` | `POST /api/simulate` | `read` | `sim run` | Run coupled 15-min, 8,760h annual, and 1-Hz transient simulation |
+| `optimize_pv_bess_sizing` | `POST /api/optimize-sizing` | `read` | `sim sizing` | Sweep PV × BESS frontier for lowest-LCOE No. 650 compliant sizing |
+| `generate_feasibility_report` | `POST /api/export/report` | `read` | `sim report` | Generate Markdown feasibility, dual-high, and No. 650 compliance report |
+| `list_saved_scenarios` | `GET /api/scenarios` | `read` | `scenario list` | List saved simulation scenarios and KPI highlights in the workspace |
+| `get_saved_scenario` | `GET /api/scenarios/{scenario_id}` | `read` | `scenario get` | Inspect full configuration and KPIs of a saved scenario (by ID or name) |
+| `save_scenario` | `POST /api/scenarios` | `create` | `scenario save` | Save a named simulation configuration and KPI snapshot (approval required) |
+| `update_scenario` | `PATCH /api/scenarios/{scenario_id}` | `update` | `scenario update` | Update scenario metadata or parameters and recompute KPIs (approval required) |
+| `delete_scenario` | `DELETE /api/scenarios/{scenario_id}` | `delete` | `scenario delete` | Delete a saved scenario from the workspace (high-risk approval required) |

@@ -300,5 +300,45 @@
     "rackMatrixTitle": "智算机房 4×16 机柜热力与负载实时矩阵",
     "rackMatrixSub": "最高 {max}°C · 平均负载 {util}%",
     "rackMatrixHint": "点击任意机柜色块，可联动定位 3D 机房视角并查看该机柜实时功耗与供/回液温差。"
+  },
+  "assistant": {
+    "name": "AIDCSim 智算助手",
+    "searchButton": "搜索场景与文档",
+    "openButton": "AI 助手",
+    "sug1": "当前方案是否满足发改能源 650 号文与 PUE 红线？",
+    "sug2": "扫描寻找满足 2030 绿电 ≥35% 的最低度电成本光储配比",
+    "sug3": "如果直连光伏降到 15 MWp、储能设为 25 MWh，自用率与 LCOE 会如何变化？",
+    "sug4": "保存当前参数为「常州 7.5MW 申报优选方案」",
+    "connect": {
+      "title": "个人访问令牌（MCP / CLI 接入）",
+      "subtitle": "生成专属 Bearer 令牌（aidcsim_pat_…），以当前登录身份将 Claude Code、Cursor 或 rungent-cli 接入本工作台。",
+      "nameLabel": "令牌名称",
+      "namePlaceholder": "例如：claude-code-changzhou",
+      "nameRequired": "请输入 1–60 个字符的令牌名称。",
+      "expiryLabel": "有效期",
+      "expiry30d": "30 天",
+      "expiry90d": "90 天",
+      "expiry365d": "365 天",
+      "expiryNever": "长期有效",
+      "createdBanner": "令牌已生成并自动填入下方接入命令（仅显示一次，请妥善保存）。",
+      "generate": "生成访问令牌",
+      "regenerate": "重新生成新令牌",
+      "generating": "生成中…",
+      "activeTokens": "已生效令牌（{count}）",
+      "revoke": "吊销",
+      "createFailed": "令牌生成失败，请重试。",
+      "revokeFailed": "吊销失败，请重试。"
+    }
+  },
+  "scenarios": {
+    "savedLabel": "已保存方案",
+    "saveCurrent": "保存方案",
+    "saveTitle": "保存当前仿真方案",
+    "namePlaceholder": "输入方案名称，如：常州 7.5MW 绿电优选",
+    "notesPlaceholder": "备注（选填）",
+    "confirmSave": "保存",
+    "saving": "保存中…",
+    "cancel": "取消",
+    "deleteConfirm": "删除此已保存方案"
   }
 }

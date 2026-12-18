@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": [
+    "worker/**/*.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.ts",
+    "app/src/engine/**/*.ts",
+    "app/src/tenants/**/*.ts",
+    "app/src/types/**/*.ts"
+  ]
+}
