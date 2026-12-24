@@ -13,7 +13,10 @@ import {
   getAllCustomers,
   getSecret,
   getSessionFromRequest,
+  parseCookies,
   signJson,
+  toBase64Url,
+  verifyJson,
   verifyPbkdf2,
   viewer,
 } from "./auth";
@@ -25,6 +28,22 @@ import { registerSimulationRoutes } from "./simulation-routes";
 const app = openApi();
 
 const DOC_SLUGS = new Set(["workloads", "cooling", "dispatch", "compliance", "agents"]);
+const HUSHSIGN_OIDC_COOKIE = "aidcsim_hs_oidc";
+const HUSHSIGN_OIDC_TTL_SEC = 600;
+
+interface HushSignStatePayload {
+  state: string;
+  verifier: string;
+  next: string;
+  lang: "zh" | "en";
+  exp: number;
+}
+
+function hushsignConfig(env: Env) {
+  const issuer = (env.HUSHSIGN_ISSUER?.trim() || "https://hushsign.com").replace(/\/+$/, "");
+  const clientId = env.HUSHSIGN_CLIENT_ID?.trim() || "aidcsim";
+  return { issuer, clientId };
+}
 
 function sanitizeNext(next: string | null): string {
   if (!next || !next.startsWith("/") || next.startsWith("//")) return "/app";
@@ -176,6 +195,146 @@ app.post("/api/auth/login", async (c) => {
       role: matched.role,
     },
   });
+});
+
+// Standard OpenID Connect Core 1.0 + PKCE (S256) hardware root sign-in via HushSign
+app.get("/api/auth/hushsign/start", async (c) => {
+  const reqUrl = new URL(c.req.url);
+  const isHttps = reqUrl.protocol === "https:";
+  const lang: "zh" | "en" = reqUrl.searchParams.get("lang") === "en" ? "en" : "zh";
+  const next = sanitizeNext(reqUrl.searchParams.get("next"));
+  const origin = publicOrigin(c.env, c.req.raw);
+  const { issuer, clientId } = hushsignConfig(c.env);
+
+  const state = toBase64Url(crypto.getRandomValues(new Uint8Array(24)));
+  const verifier = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+  const challengeDigest = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
+  );
+  const challenge = toBase64Url(challengeDigest);
+
+  const signedState = await signJson<HushSignStatePayload>(
+    {
+      state,
+      verifier,
+      next,
+      lang,
+      exp: Math.floor(Date.now() / 1000) + HUSHSIGN_OIDC_TTL_SEC,
+    },
+    getSecret(c.env),
+  );
+
+  c.header("Set-Cookie", buildCookie(HUSHSIGN_OIDC_COOKIE, signedState, HUSHSIGN_OIDC_TTL_SEC, isHttps));
+
+  const authUrl = new URL(`${issuer}/oauth/authorize`);
+  authUrl.searchParams.set("response_type", "code");
+  authUrl.searchParams.set("client_id", clientId);
+  authUrl.searchParams.set("redirect_uri", `${origin}/api/auth/hushsign/callback`);
+  authUrl.searchParams.set("scope", "openid profile email hardware_key");
+  authUrl.searchParams.set("state", state);
+  authUrl.searchParams.set("code_challenge", challenge);
+  authUrl.searchParams.set("code_challenge_method", "S256");
+
+  return c.redirect(authUrl.toString(), 302);
+});
+
+app.get("/api/auth/hushsign/callback", async (c) => {
+  const reqUrl = new URL(c.req.url);
+  const isHttps = reqUrl.protocol === "https:";
+  const cookies = parseCookies(c.req.header("Cookie"));
+  const rawStateCookie = cookies[HUSHSIGN_OIDC_COOKIE];
+  c.header("Set-Cookie", buildCookie(HUSHSIGN_OIDC_COOKIE, "", 0, isHttps), { append: true });
+
+  const statePayload = rawStateCookie
+    ? await verifyJson<HushSignStatePayload>(rawStateCookie, getSecret(c.env))
+    : null;
+  const loginBase = statePayload?.lang === "en" ? "/en/login/" : "/login/";
+
+  if (
+    !statePayload ||
+    statePayload.exp < Math.floor(Date.now() / 1000) ||
+    reqUrl.searchParams.get("error") ||
+    !reqUrl.searchParams.get("code") ||
+    reqUrl.searchParams.get("state") !== statePayload.state
+  ) {
+    return c.redirect(`${loginBase}?error=hushsign_failed`, 302);
+  }
+
+  const origin = publicOrigin(c.env, c.req.raw);
+  const { issuer, clientId } = hushsignConfig(c.env);
+  const code = reqUrl.searchParams.get("code")!;
+
+  try {
+    const tokenRes = await fetch(`${issuer}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        client_id: clientId,
+        code,
+        redirect_uri: `${origin}/api/auth/hushsign/callback`,
+        code_verifier: statePayload.verifier,
+      }).toString(),
+    });
+    if (!tokenRes.ok) {
+      return c.redirect(`${loginBase}?error=hushsign_failed`, 302);
+    }
+    const tokenJson = (await tokenRes.json()) as { access_token?: string };
+    if (!tokenJson.access_token) {
+      return c.redirect(`${loginBase}?error=hushsign_failed`, 302);
+    }
+
+    const userRes = await fetch(`${issuer}/oauth/userinfo`, {
+      headers: { Authorization: `Bearer ${tokenJson.access_token}`, Accept: "application/json" },
+    });
+    if (!userRes.ok) {
+      return c.redirect(`${loginBase}?error=hushsign_failed`, 302);
+    }
+    const userInfo = (await userRes.json()) as {
+      sub?: string;
+      preferred_username?: string;
+      email?: string;
+      name?: string;
+    };
+
+    const candidates = [
+      userInfo.preferred_username,
+      userInfo.email,
+      userInfo.email?.includes("@") ? userInfo.email.split("@")[0] : undefined,
+      userInfo.sub,
+    ]
+      .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+      .map((v) => v.trim().toLowerCase());
+
+    const matched = getAllCustomers(c.env).find((cust) =>
+      candidates.some((cand) => cust.aliases.includes(cand)),
+    );
+    if (!matched) {
+      return c.redirect(`${loginBase}?error=hushsign_unprovisioned`, 302);
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    const sessionToken = await signJson<SessionPayload>(
+      {
+        sub: matched.username,
+        username: matched.username,
+        email: matched.email,
+        name: matched.name,
+        organization: matched.organization,
+        tenantId: matched.tenantId,
+        role: matched.role,
+        iat: now,
+        exp: now + SESSION_TTL_SEC,
+      },
+      getSecret(c.env),
+    );
+    c.header("Set-Cookie", buildCookie(SESSION_COOKIE, sessionToken, SESSION_TTL_SEC, isHttps), {
+      append: true,
+    });
+    return c.redirect(sanitizeNext(statePayload.next), 302);
+  } catch {
+    return c.redirect(`${loginBase}?error=hushsign_failed`, 302);
+  }
 });
 
 // Personal Access Token (PAT) management — requires browser cookie session (unannotated: agents cannot mint tokens)

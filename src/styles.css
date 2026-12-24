@@ -332,7 +332,11 @@ td code, th code { white-space: nowrap; overflow-wrap: normal; }
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 1.5rem; padding: 4px; border-radius: 0.625rem; background: var(--muted); }
 .auth-tab { display: block; text-align: center; text-decoration: none; border: 0; border-radius: 0.45rem; padding: 0.5rem; background: transparent; color: var(--muted-foreground); font: 500 13.5px var(--sans); cursor: pointer; }
 .auth-tab[aria-current="page"] { background: var(--background); color: var(--foreground); box-shadow: 0 1px 3px #00000014; }
-.auth-form { display: grid; gap: 1rem; margin-top: 1.25rem; }
+.auth-sso { display: grid; gap: 0.85rem; margin-top: 1.25rem; }
+.auth-sso-btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; font-weight: 600; }
+.auth-divider { display: flex; align-items: center; gap: 0.65rem; color: var(--muted-foreground); font-size: 12px; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.auth-form { display: grid; gap: 1rem; margin-top: 0.75rem; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
 .field { display: grid; gap: 0.35rem; }
 .field label { font-size: 13px; font-weight: 500; color: var(--foreground); }
