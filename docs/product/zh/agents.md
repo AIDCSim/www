@@ -43,6 +43,13 @@ rungent-cli sim sizing --grid-points 7
 
 > 如尚未开通企业专属工作台账号，请前往[申请开通](/apply/)提交规划算力规模与区域电网场景需求。
 
+## HushSign 硬件根登录与 PAT 零明文托管
+
+AIDCSim 原生集成 [HushSign](https://hushsign.com)（Apple Secure Enclave 硬件根身份与密钥保险库），提供免密生物识别登录与 Agent 令牌零暴露托管：
+
+- **Sign in with HushSign（标准 OIDC 1.0 + PKCE）**：在 `/login/` 点击 **使用 HushSign 硬件登录**，即可使用 Mac Touch ID / Passkey 或手机扫码 Face ID 直接登录已开通的企业专属工作台。
+- **个人访问令牌硬件托管（`hs://` 句柄）**：将工作台签发的 `aidcsim_pat_...` 令牌存入本机 HushSign 安全隔区（如 `hs://aidcsim_pat`），让 Claude Code、Cursor 与 `@rungent/cli` 调用 `/mcp` 时全程不在终端或配置文件落盘明文令牌。
+
 ## 开放操作目录（x-rungent）
 
 所有工具严格隔离在当前登录租户的工作台作用域内；凡涉及写操作（`create`、`update`、`delete`）均强制弹出确认卡片或交互审批，未经用户批准不会修改任何数据：

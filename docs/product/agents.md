@@ -43,6 +43,13 @@ rungent-cli sim sizing --grid-points 7
 
 > Need a tailored enterprise workspace and tenant credentials? Submit your project scale and regional grid requirements via the [access application](/en/apply/).
 
+## Hardware Sign-In & Zero-Plaintext PAT Custody (HushSign)
+
+AIDCSim supports passwordless hardware root authentication and zero-plaintext agent credential custody via [HushSign](https://hushsign.com):
+
+- **Sign in with HushSign (OIDC 1.0 + PKCE):** Click **Sign in with HushSign** on `/en/login/` to authenticate with Mac Touch ID / Passkey or iPhone QR Face ID against your provisioned customer workspace.
+- **Secure Enclave PAT custody (`hs://`):** Store your `aidcsim_pat_...` token inside HushSign (`hs://aidcsim_pat`) so Claude Code, Cursor, and `@rungent/cli` invoke `/mcp` without keeping raw tokens in shell profiles or dotfiles.
+
 ## Exposed Operations Catalog
 
 All operations execute within the caller's isolated tenant workspace. Mutating operations (`create`, `update`, `delete`) always require explicit user confirmation before execution:

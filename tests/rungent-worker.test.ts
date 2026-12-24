@@ -450,4 +450,50 @@ describe("AIDCSim Worker & Rungent Integration", () => {
     assert.ok(listText.includes("run_simulation"));
     assert.ok(listText.includes("optimize_pv_bess_sizing"));
   });
+
+  it("completes Sign in with HushSign OIDC 1.0 + PKCE S256 flow and issues tenant session cookie", async () => {
+    const { call } = await buildTestEnv();
+
+    const startRes = await call("/api/auth/hushsign/start?lang=zh&next=/app");
+    assert.equal(startRes.status, 302);
+    const loc = startRes.headers.get("Location") ?? "";
+    assert.ok(loc.startsWith("https://hushsign.com/oauth/authorize?"));
+    const authUrl = new URL(loc);
+    assert.equal(authUrl.searchParams.get("client_id"), "aidcsim");
+    assert.equal(authUrl.searchParams.get("code_challenge_method"), "S256");
+    const state = authUrl.searchParams.get("state");
+    assert.ok(state);
+    const stateCookie = (startRes.headers.get("Set-Cookie") ?? "").split(";")[0];
+    assert.ok(stateCookie.startsWith("aidcsim_hs_oidc="));
+
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const u = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (u === "https://hushsign.com/oauth/token") {
+        return Response.json({ access_token: "hs_at_test_123", token_type: "Bearer" });
+      }
+      if (u === "https://hushsign.com/oauth/userinfo") {
+        return Response.json({
+          sub: "hsk_test123456",
+          preferred_username: "saidc",
+          email: "saidc@aidcsim.com",
+          name: "SAIDC Hardware Key",
+        });
+      }
+      return origFetch(input);
+    }) as typeof fetch;
+
+    try {
+      const cbRes = await call(
+        `/api/auth/hushsign/callback?code=hs_code_abc&state=${encodeURIComponent(state!)}`,
+        { headers: { Cookie: stateCookie } },
+      );
+      assert.equal(cbRes.status, 302);
+      assert.equal(cbRes.headers.get("Location"), "/app");
+      const setCookie = cbRes.headers.get("Set-Cookie") ?? "";
+      assert.ok(setCookie.includes("aidcsim_session="), `Expected aidcsim_session in ${setCookie}`);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
 });

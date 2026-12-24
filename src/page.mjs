@@ -96,6 +96,11 @@ const ui = {
     passwordPlaceholder: "请输入密码",
     submitLogin: "登录进入工作台",
     submittingLogin: "正在验证账号…",
+    hushsignLogin: "使用 HushSign 硬件登录",
+    orPasswordLogin: "或使用专属客户账号密码",
+    hushsignUnprovisionedErr: "您的 HushSign 硬件身份尚未绑定企业工作台账号，请先提交开通申请或联系工程团队绑定。",
+    hushsignFailedErr: "HushSign 硬件认证未完成或已过期，请重试。",
+    hushsignLinkLabel: "HushSign 硬件根认证 ↗",
     noAccountHint: "尚未开通专属工作台？",
     goApply: "填写开通申请表 →",
     haveAccountHint: "已有专属客户账号？",
@@ -249,6 +254,11 @@ const ui = {
     passwordPlaceholder: "Enter your password",
     submitLogin: "Sign in to Workspace",
     submittingLogin: "Signing in…",
+    hushsignLogin: "Sign in with HushSign",
+    orPasswordLogin: "or sign in with customer password",
+    hushsignUnprovisionedErr: "Your HushSign hardware identity is not yet linked to a provisioned AIDCSim tenant. Submit an access application or contact support.",
+    hushsignFailedErr: "HushSign hardware sign-in was cancelled or expired. Please try again.",
+    hushsignLinkLabel: "HushSign Hardware Auth ↗",
     noAccountHint: "Need a customized workspace?",
     goApply: "Submit an application →",
     haveAccountHint: "Already have a customer account?",
@@ -393,7 +403,7 @@ function footer(lang) {
   return `<footer class="bottom"><div class="footer-grid">
 <div><a href="${l("/")}" class="brand">${mark}<span>AIDC<b>Sim</b></span></a><p>${t.tagline}</p></div>
 <nav aria-label="${t.docs}"><h2>${t.docs}</h2><ul><li><a href="${l("/docs/")}">${t.overview}</a></li><li><a href="${l("/docs/workloads/")}">${t.workloads}</a></li><li><a href="${l("/docs/cooling/")}">${t.cooling}</a></li><li><a href="${l("/docs/dispatch/")}">${t.dispatch}</a></li><li><a href="${l("/docs/compliance/")}">${t.compliance}</a></li></ul></nav>
-<nav aria-label="${t.forAgents}"><h2>${t.forAgents}</h2><ul><li><a href="/skill.md">skill.md</a></li><li><a href="/llms.txt">llms.txt</a></li><li><a href="/llms-full.txt">llms-full.txt</a></li><li><a href="/releases.md">releases.md</a></li></ul></nav>
+<nav aria-label="${t.forAgents}"><h2>${t.forAgents}</h2><ul><li><a href="/skill.md">skill.md</a></li><li><a href="/llms.txt">llms.txt</a></li><li><a href="/llms-full.txt">llms-full.txt</a></li><li><a href="/releases.md">releases.md</a></li><li><a href="https://hushsign.com" target="_blank" rel="noopener">${t.hushsignLinkLabel}</a></li><li><a href="https://rungent.dev" target="_blank" rel="noopener">Rungent ↗</a></li></ul></nav>
 <nav aria-label="${t.project}"><h2>${t.project}</h2><ul><li><a href="${loginPath(lang)}">${t.customerLogin}</a></li><li><a href="${applyPath(lang)}">${t.applyAccess}</a></li><li><a href="${l("/docs/agents/")}">${t.agentSupport}</a></li><li><a href="mailto:${contactEmail}">${contactEmail}</a></li></ul></nav>
 </div><div class="colophon"><p>© ${new Date().getFullYear()} AIDCSim${t.rights}</p></div></footer>`;
 }
@@ -563,6 +573,14 @@ export function loginPage({ at, release, lang }) {
 <a class="auth-tab" href="${applyPath(lang)}">${esc(t.tabApply)}</a>
 </div>
 
+<div class="auth-sso">
+<a id="hushsign-login-btn" class="btn btn-lg auth-sso-btn" href="/api/auth/hushsign/start?lang=${lang}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
+<span>${esc(t.hushsignLogin)}</span>
+</a>
+<div class="auth-divider"><span>${esc(t.orPasswordLogin)}</span></div>
+</div>
+
 <form id="login-form" class="auth-form" novalidate>
 <div class="field">
 <label for="login-account">${esc(t.accountLabel)}</label>
@@ -596,11 +614,28 @@ ${footer(lang)}
   const idleText = ${JSON.stringify(t.submitLogin)};
   const busyText = ${JSON.stringify(t.submittingLogin)};
   const netErr = ${JSON.stringify(lang === "zh" ? "网络请求失败，请稍后重试。" : "Network error, please try again.")};
+  const hsUnprovErr = ${JSON.stringify(t.hushsignUnprovisionedErr)};
+  const hsFailErr = ${JSON.stringify(t.hushsignFailedErr)};
   const form = document.getElementById("login-form");
+  const hsBtn = document.getElementById("hushsign-login-btn");
   const accountInput = document.getElementById("login-account");
   const passInput = document.getElementById("login-password");
   const errEl = document.getElementById("login-error");
   const submitBtn = document.getElementById("login-submit");
+
+  const initParams = new URLSearchParams(location.search);
+  const nextParam = initParams.get("next");
+  if (hsBtn && nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")) {
+    hsBtn.setAttribute("href", "/api/auth/hushsign/start?lang=" + encodeURIComponent(lang) + "&next=" + encodeURIComponent(nextParam));
+  }
+  const initErr = initParams.get("error");
+  if (initErr === "hushsign_unprovisioned") {
+    errEl.textContent = hsUnprovErr;
+    errEl.hidden = false;
+  } else if (initErr === "hushsign_failed") {
+    errEl.textContent = hsFailErr;
+    errEl.hidden = false;
+  }
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();

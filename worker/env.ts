@@ -8,6 +8,8 @@ export interface Env {
   PUBLIC_ORIGIN?: string;
   AUTH_SECRET?: string;
   AUTH_USERS_JSON?: string;
+  HUSHSIGN_ISSUER?: string;
+  HUSHSIGN_CLIENT_ID?: string;
   APPLICATION_WEBHOOK_URL?: string;
   RUNGENT_SIGNING_KEY: string;
   RUNGENT_SECRET: string;
