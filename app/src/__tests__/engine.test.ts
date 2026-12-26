@@ -67,4 +67,41 @@ describe("AIDCSim TypeScript physics & compliance engine", () => {
     expect(md).toContain("AIDCSim");
     expect(md.toLowerCase()).not.toContain("saidc");
   });
+
+  it("simulates 500kW single-tower and 3MW 6-building distributed AI with ERE and transformer reuse", () => {
+    const towerPreset = SCENARIO_PRESETS.find((p) => p.id === "zhongguancun_dinghao_500kw")!;
+    const vppPreset = SCENARIO_PRESETS.find((p) => p.id === "cbd_cluster_3mw_vpp")!;
+    expect(towerPreset).toBeDefined();
+    expect(vppPreset).toBeDefined();
+
+    const tower = runFullSimulation(towerPreset.config);
+    const tb = tower.kpis.building_distributed;
+    expect(tb.enabled).toBe(true);
+    expect(tb.building_count).toBe(1);
+    expect(tb.total_heat_reused_mwh_th).toBeGreaterThan(0);
+    expect(tb.annual_ere).toBeLessThan(tower.kpis.efficiency.annual_pue);
+    expect(tb.pass_transformer_cap).toBe(true);
+    expect(tb.peak_combined_opt_mw).toBeLessThanOrEqual(towerPreset.config.building_transformer_mw);
+    expect(tb.peak_combined_opt_mw).toBeLessThan(tb.peak_combined_rigid_mw);
+    expect(tower.kpis.economics.heat_rev_wan_cny).toBeGreaterThan(0);
+
+    const vpp = runFullSimulation(vppPreset.config);
+    const vb = vpp.kpis.building_distributed;
+    expect(vb.enabled).toBe(true);
+    expect(vb.building_count).toBe(6);
+    expect(vb.pass_transformer_cap).toBe(true);
+    expect(vb.annual_ere).toBeLessThan(vpp.kpis.efficiency.annual_pue);
+    expect(vb.peak_combined_opt_mw).toBeLessThan(vb.peak_combined_rigid_mw);
+    expect(vb.in_building_latency_ms).toBeGreaterThan(tb.in_building_latency_ms);
+
+    const frontier = runPvBessSizingFrontier(towerPreset.config, 7);
+    expect(frontier.points.length).toBe(49);
+    expect(new Set(frontier.pv_axis_mw).size).toBe(7);
+    expect(new Set(frontier.bess_axis_mwh).size).toBe(7);
+
+    const md = exportFeasibilityMarkdown(towerPreset.config);
+    expect(md).toContain("ERE");
+    expect(md).toContain("免增容");
+    expect(md.toLowerCase()).not.toContain("saidc");
+  });
 });

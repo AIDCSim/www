@@ -56,6 +56,7 @@ export function evaluateThermalAndPue(
   tDb: Float64Array,
   config: SimulationConfig,
   tesNetDis?: Float64Array,
+  qHeatReused?: Float64Array,
 ): ThermalResult {
   const n = pIt.length;
   const hw = HARDWARE_PROFILES[config.gpu_arch];
@@ -73,7 +74,8 @@ export function evaluateThermalAndPue(
     const it = pIt[i];
     const eLoss = electricalLossMw(it, config.it_power_mw, config.ups_efficiency);
     const qHeat = it + 0.85 * eLoss + pMisc;
-    const qChiller = tesNetDis ? Math.max(qHeat - tesNetDis[i], 0) : qHeat;
+    const qAfterTes = tesNetDis ? Math.max(qHeat - tesNetDis[i], 0) : qHeat;
+    const qChiller = qHeatReused ? Math.max(qAfterTes - 0.35 * qHeatReused[i], 0) : qAfterTes;
     const plr = qChiller / Math.max(config.it_power_mw * 1.08, 0.1);
     const { cop, auxRatio } = computeCoolingCopPoint(
       tWb[i],

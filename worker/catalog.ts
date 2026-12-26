@@ -58,9 +58,9 @@ export function catalogDocument(app: OpenAPIHono<AppEnv>): { doc: Doc; entries: 
       openapi: "3.1.0",
       info: {
         title: "AIDCSim",
-        version: "0.4.0",
+        version: "0.6.0",
         description:
-          "AI Data Center (1–200 MW) GPU workload, liquid/air cooling thermodynamics, direct-connected PV/wind/BESS/TES dispatch, Jiangsu electricity market, and NDRC No. 650 / GB/T 2589 compliance simulation API.",
+          "AI Data Center (0.1–200 MW) centralized campus and building-distributed simulation API: GPU workload, liquid/air cooling thermodynamics, ISO/IEC 30134-6 ERE waste-heat recovery, building 10kV transformer reuse, direct-connected PV/BIPV/wind/BESS/TES dispatch, power markets, and NDRC No. 650 / GB/T 2589 compliance.",
       },
     });
     // Keep only x-rungent annotated operations in the served catalog

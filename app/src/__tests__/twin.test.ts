@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeTwinFrame, temperatureToThermalHex } from "../components/twin/twinPhysics";
-import { DEFAULT_CONFIG } from "../engine/presets";
+import { DEFAULT_CONFIG, SCENARIO_PRESETS } from "../engine/presets";
 import { runFullSimulation } from "../engine/simulator";
 
 describe("3D Digital Twin physics mapper", () => {
@@ -42,5 +42,23 @@ describe("3D Digital Twin physics mapper", () => {
     expect(pvStream?.active).toBe(true);
     expect(coolantSupply?.active).toBe(true);
     expect(noon.coolingFanRpm).toBeGreaterThanOrEqual(8);
+  });
+
+  it("maps building-distributed 3D tower frame with office diurnal load and winter heat recovery stream", () => {
+    const towerPreset = SCENARIO_PRESETS.find((p) => p.id === "zhongguancun_dinghao_500kw")!;
+    const bSim = runFullSimulation({ ...towerPreset.config, typical_day: "winter_free_cool" });
+    const night = computeTwinFrame(bSim, 8); // 02:00
+    const noon = computeTwinFrame(bSim, 48); // 12:00
+
+    expect(noon.isBuildingDistributed).toBe(true);
+    expect(noon.racks.length).toBe(32);
+    expect(noon.pBuildingBaseMw).toBeGreaterThan(night.pBuildingBaseMw);
+    expect(noon.officeOccupancyFactor).toBeGreaterThan(night.officeOccupancyFactor);
+    expect(noon.instantEre).toBeLessThan(noon.pue);
+    const heatStream = noon.streams.find((s) => s.id === "heat_recovery");
+    expect(heatStream?.active).toBe(true);
+    for (const r of noon.racks) {
+      expect(r.outletTempC).toBeGreaterThan(r.inletTempC);
+    }
   });
 });

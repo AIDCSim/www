@@ -27,7 +27,7 @@ import { registerSimulationRoutes } from "./simulation-routes";
 
 const app = openApi();
 
-const DOC_SLUGS = new Set(["workloads", "cooling", "dispatch", "compliance", "agents"]);
+const DOC_SLUGS = new Set(["workloads", "cooling", "dispatch", "building-distributed", "compliance", "agents"]);
 const HUSHSIGN_OIDC_COOKIE = "aidcsim_hs_oidc";
 const HUSHSIGN_OIDC_TTL_SEC = 600;
 

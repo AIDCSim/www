@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronRight, RefreshCw, X } from "lucide-react";
 import { useState } from "react";
+import { DEFAULT_CONFIG } from "../engine/presets";
 import { useI18n } from "../i18n";
 import type {
   CoolingType,
@@ -9,6 +10,7 @@ import type {
   MarketMode,
   SimulationConfig,
   SimulationResult,
+  SiteTopology,
 } from "../types/simulation";
 
 interface SidebarControlsProps {
@@ -64,7 +66,8 @@ function SliderRow({
   );
 }
 
-const QUICK_SCALES = [7.5, 15, 30, 60, 100];
+const QUICK_SCALES_CAMPUS = [7.5, 15, 30, 60, 100];
+const QUICK_SCALES_BUILDING = [0.2, 0.5, 1.0, 2.0, 5.0];
 
 export function SidebarControls({
   config,
@@ -95,17 +98,64 @@ export function SidebarControls({
   const pct = (v: number) => Math.round((v / Math.max(wlSum, 1e-6)) * 100);
 
   const handleScaleChange = (newMw: number) => {
-    const ratio = newMw / Math.max(config.it_power_mw, 0.5);
+    const ratio = newMw / Math.max(config.it_power_mw, 0.1);
+    const isB = config.site_topology === "building_distributed";
+    const d = isB ? 2 : 1;
     onChange({
       it_power_mw: newMw,
-      pv_capacity_mw: Number((config.pv_capacity_mw * ratio).toFixed(1)),
-      wind_capacity_mw: Number((config.wind_capacity_mw * ratio).toFixed(1)),
-      bess_power_mw: Number((config.bess_power_mw * ratio).toFixed(1)),
-      bess_energy_mwh: Number((config.bess_energy_mwh * ratio).toFixed(1)),
-      tes_capacity_mwh_th: Number((config.tes_capacity_mwh_th * ratio).toFixed(1)),
-      dr_target_reduction_mw: Number((config.dr_target_reduction_mw * ratio).toFixed(1)),
+      pv_capacity_mw: Number((config.pv_capacity_mw * ratio).toFixed(d)),
+      wind_capacity_mw: Number((config.wind_capacity_mw * ratio).toFixed(d)),
+      bess_power_mw: Number((config.bess_power_mw * ratio).toFixed(d)),
+      bess_energy_mwh: Number((config.bess_energy_mwh * ratio).toFixed(d)),
+      tes_capacity_mwh_th: Number((config.tes_capacity_mwh_th * ratio).toFixed(d)),
+      dr_target_reduction_mw: Number((config.dr_target_reduction_mw * ratio).toFixed(d)),
+      ...(isB
+        ? {
+            building_transformer_mw: Number((config.building_transformer_mw * ratio).toFixed(2)),
+            building_base_load_mw: Number((config.building_base_load_mw * ratio).toFixed(2)),
+          }
+        : {}),
     });
   };
+
+  const handleTopologyChange = (nextTopo: SiteTopology) => {
+    if (nextTopo === config.site_topology) return;
+    if (nextTopo === "building_distributed") {
+      onChange(
+        config.it_power_mw >= 5
+          ? {
+              site_topology: "building_distributed",
+              it_power_mw: 0.5,
+              gpu_arch: "rtx_pro_6000d",
+              building_count: 1,
+              building_transformer_mw: 2.0,
+              building_base_load_mw: 1.25,
+              heat_recovery_enabled: true,
+              heat_recovery_efficiency: 0.68,
+              pv_capacity_mw: 0.25,
+              wind_capacity_mw: 0,
+              bess_power_mw: 0.4,
+              bess_energy_mwh: 1.2,
+              tes_capacity_mwh_th: 0.8,
+              market_mode: "urban_commercial_tou",
+              base_flat_price_cny: 0.78,
+              allow_grid_export: false,
+              dr_target_reduction_mw: 0.25,
+              pretrain_share: 0.05,
+              posttrain_share: 0.25,
+              inference_share: 0.55,
+              batch_hpc_share: 0.15,
+            }
+          : { site_topology: "building_distributed" },
+      );
+    } else {
+      onChange(config.it_power_mw < 1 ? { ...DEFAULT_CONFIG } : { site_topology: "centralized_campus" });
+    }
+  };
+
+  const isBuilding = config.site_topology === "building_distributed";
+  const quickScales = isBuilding ? QUICK_SCALES_BUILDING : QUICK_SCALES_CAMPUS;
+  const formatPower = (mw: number) => (mw < 1 ? `${Math.round(mw * 1000)} kW` : `${mw.toFixed(1)} MW`);
 
   const panelContent = (
     <div className="flex h-full flex-col bg-white">
@@ -139,31 +189,107 @@ export function SidebarControls({
           </button>
           {openSec.it && (
             <div className="space-y-3 border-t border-slate-200/80 bg-white px-3 py-3 rounded-b-xl">
+              {/* Topology Switch */}
+              <div className="space-y-1">
+                <span className="block text-xs text-slate-600">{t("controls.topologyLabel")}</span>
+                <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+                  {(["centralized_campus", "building_distributed"] as SiteTopology[]).map((topo) => (
+                    <button
+                      key={topo}
+                      type="button"
+                      onClick={() => handleTopologyChange(topo)}
+                      className={`rounded-md px-2 py-1.5 text-[11px] font-semibold transition ${
+                        config.site_topology === topo
+                          ? "bg-slate-900 text-white shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {t(topo === "building_distributed" ? "controls.topoBuilding" : "controls.topoCampus")}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <SliderRow
                 label={t("controls.itPower")}
                 value={config.it_power_mw}
-                min={1}
-                max={200}
-                step={0.5}
-                displayValue={`${config.it_power_mw.toFixed(1)} MW`}
+                min={isBuilding ? 0.1 : 1}
+                max={isBuilding ? 10 : 200}
+                step={isBuilding ? 0.05 : 0.5}
+                displayValue={formatPower(config.it_power_mw)}
                 onChange={(v) => onChange({ it_power_mw: v })}
               />
               <div className="flex flex-wrap gap-1.5">
-                {QUICK_SCALES.map((mw) => (
+                {quickScales.map((mw) => (
                   <button
                     key={mw}
                     type="button"
                     onClick={() => handleScaleChange(mw)}
                     className={`rounded-md px-2 py-0.5 text-[11px] font-medium tabular-nums transition ${
-                      Math.abs(config.it_power_mw - mw) < 0.05
+                      Math.abs(config.it_power_mw - mw) < (isBuilding ? 0.02 : 0.05)
                         ? "bg-indigo-600 text-white"
                         : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                     }`}
                   >
-                    {mw} MW
+                    {mw < 1 ? `${Math.round(mw * 1000)} kW` : `${mw} MW`}
                   </button>
                 ))}
               </div>
+
+              {isBuilding && (
+                <div className="space-y-2.5 rounded-lg border border-amber-200/80 bg-amber-50/40 p-2.5">
+                  <div className="text-[11px] font-semibold text-amber-900">
+                    {t("controls.buildingSectionTitle")}
+                  </div>
+                  <SliderRow
+                    label={t("controls.buildingCount")}
+                    value={config.building_count}
+                    min={1}
+                    max={20}
+                    step={1}
+                    displayValue={`${config.building_count} ${t("controls.buildingUnit")}`}
+                    onChange={(v) => onChange({ building_count: v })}
+                  />
+                  <SliderRow
+                    label={t("controls.buildingTransformer")}
+                    value={config.building_transformer_mw}
+                    min={Math.max(0.4, Number((config.it_power_mw * 1.2).toFixed(2)))}
+                    max={Math.max(6, Math.ceil(config.it_power_mw * 6))}
+                    step={0.1}
+                    displayValue={`${config.building_transformer_mw.toFixed(1)} MW`}
+                    onChange={(v) => onChange({ building_transformer_mw: v })}
+                  />
+                  <SliderRow
+                    label={t("controls.buildingBaseLoad")}
+                    value={config.building_base_load_mw}
+                    min={0}
+                    max={Math.max(4, Math.ceil(config.building_transformer_mw * 0.95))}
+                    step={0.05}
+                    displayValue={`${config.building_base_load_mw.toFixed(2)} MW`}
+                    onChange={(v) => onChange({ building_base_load_mw: v })}
+                  />
+                  <label className="flex cursor-pointer items-center gap-2 pt-0.5 text-xs text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={config.heat_recovery_enabled}
+                      onChange={(e) => onChange({ heat_recovery_enabled: e.target.checked })}
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-orange-600"
+                    />
+                    <span>{t("controls.heatRecoveryEnabled")}</span>
+                  </label>
+                  {config.heat_recovery_enabled && (
+                    <SliderRow
+                      label={t("controls.heatRecoveryEff")}
+                      value={Math.round(config.heat_recovery_efficiency * 100)}
+                      min={20}
+                      max={85}
+                      step={1}
+                      unit="%"
+                      onChange={(v) => onChange({ heat_recovery_efficiency: v / 100 })}
+                    />
+                  )}
+                </div>
+              )}
 
               <div className="space-y-1">
                 <label className="block text-xs text-slate-600">
@@ -213,9 +339,9 @@ export function SidebarControls({
                 label={t("controls.tesCapacity")}
                 value={config.tes_capacity_mwh_th}
                 min={0}
-                max={Math.max(40, Math.round(config.it_power_mw * 3))}
-                step={1}
-                displayValue={`${config.tes_capacity_mwh_th.toFixed(0)} MWh_th`}
+                max={isBuilding ? Math.max(4, Math.ceil(config.it_power_mw * 4)) : Math.max(40, Math.round(config.it_power_mw * 3))}
+                step={isBuilding ? 0.1 : 1}
+                displayValue={`${config.tes_capacity_mwh_th.toFixed(isBuilding ? 1 : 0)} MWh_th`}
                 onChange={(v) => onChange({ tes_capacity_mwh_th: v })}
               />
 
@@ -339,36 +465,36 @@ export function SidebarControls({
                 label={t("controls.pvCapacity")}
                 value={config.pv_capacity_mw}
                 min={0}
-                max={Math.max(50, Math.round(config.it_power_mw * 5))}
-                step={0.5}
-                displayValue={`${config.pv_capacity_mw.toFixed(1)} MWp`}
+                max={isBuilding ? Math.max(2, Math.ceil(config.it_power_mw * 3)) : Math.max(50, Math.round(config.it_power_mw * 5))}
+                step={isBuilding ? 0.05 : 0.5}
+                displayValue={`${config.pv_capacity_mw.toFixed(isBuilding ? 2 : 1)} MWp`}
                 onChange={(v) => onChange({ pv_capacity_mw: v })}
               />
               <SliderRow
                 label={t("controls.windCapacity")}
                 value={config.wind_capacity_mw}
                 min={0}
-                max={Math.max(30, Math.round(config.it_power_mw * 3))}
-                step={0.5}
-                displayValue={`${config.wind_capacity_mw.toFixed(1)} MW`}
+                max={isBuilding ? Math.max(2, Math.ceil(config.it_power_mw * 2)) : Math.max(30, Math.round(config.it_power_mw * 3))}
+                step={isBuilding ? 0.05 : 0.5}
+                displayValue={`${config.wind_capacity_mw.toFixed(isBuilding ? 2 : 1)} MW`}
                 onChange={(v) => onChange({ wind_capacity_mw: v })}
               />
               <SliderRow
                 label={t("controls.bessPower")}
                 value={config.bess_power_mw}
                 min={0}
-                max={Math.max(20, Math.round(config.it_power_mw * 2))}
-                step={0.5}
-                displayValue={`${config.bess_power_mw.toFixed(1)} MW`}
+                max={isBuilding ? Math.max(2, Math.ceil(config.it_power_mw * 2)) : Math.max(20, Math.round(config.it_power_mw * 2))}
+                step={isBuilding ? 0.05 : 0.5}
+                displayValue={`${config.bess_power_mw.toFixed(isBuilding ? 2 : 1)} MW`}
                 onChange={(v) => onChange({ bess_power_mw: v })}
               />
               <SliderRow
                 label={t("controls.bessEnergy")}
                 value={config.bess_energy_mwh}
                 min={0}
-                max={Math.max(60, Math.round(config.it_power_mw * 6))}
-                step={1}
-                displayValue={`${config.bess_energy_mwh.toFixed(0)} MWh`}
+                max={isBuilding ? Math.max(6, Math.ceil(config.it_power_mw * 6)) : Math.max(60, Math.round(config.it_power_mw * 6))}
+                step={isBuilding ? 0.1 : 1}
+                displayValue={`${config.bess_energy_mwh.toFixed(isBuilding ? 1 : 0)} MWh`}
                 onChange={(v) => onChange({ bess_energy_mwh: v })}
               />
               <label className="flex cursor-pointer items-center gap-2 pt-0.5 text-xs text-slate-700">
@@ -415,6 +541,7 @@ export function SidebarControls({
                 >
                   <option value="jiangsu_tou">{t("controls.marketTou")}</option>
                   <option value="jiangsu_spot">{t("controls.marketSpot")}</option>
+                  <option value="urban_commercial_tou">{t("controls.marketUrbanTou")}</option>
                 </select>
               </div>
 
@@ -472,10 +599,10 @@ export function SidebarControls({
                   <SliderRow
                     label={t("controls.drTarget")}
                     value={config.dr_target_reduction_mw}
-                    min={0.5}
-                    max={Math.max(10, Math.round(config.it_power_mw * 0.6))}
-                    step={0.5}
-                    displayValue={`${config.dr_target_reduction_mw.toFixed(1)} MW`}
+                    min={isBuilding ? 0.05 : 0.5}
+                    max={isBuilding ? Math.max(1, Number((config.it_power_mw * 1.2).toFixed(1))) : Math.max(10, Math.round(config.it_power_mw * 0.6))}
+                    step={isBuilding ? 0.05 : 0.5}
+                    displayValue={`${config.dr_target_reduction_mw.toFixed(isBuilding ? 2 : 1)} MW`}
                     onChange={(v) => onChange({ dr_target_reduction_mw: v })}
                   />
                   <SliderRow

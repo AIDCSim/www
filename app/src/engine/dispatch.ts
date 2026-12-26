@@ -1,5 +1,7 @@
 import type { SimulationConfig } from "../types/simulation";
+import { computeBuildingHeatRecovery, generateBuildingBaseLoadProfile } from "./building";
 import { evaluateThermalAndPue } from "./cooling";
+import { clamp } from "./presets";
 import type { WorkloadProfile } from "./workload";
 
 export interface DispatchOutput {
@@ -29,6 +31,9 @@ export interface DispatchOutput {
   drTesReduction: Float64Array;
   drBessReduction: Float64Array;
   drTotalReduction: Float64Array;
+  pBuildingBase: Float64Array;
+  pTransformerLoad: Float64Array;
+  qHeatReused: Float64Array;
 }
 
 export function runCoupledDispatch(
@@ -41,8 +46,14 @@ export function runCoupledDispatch(
   drMask: Uint8Array,
   config: SimulationConfig,
   dt: number,
+  hours?: Float64Array,
 ): DispatchOutput {
   const n = tWb.length;
+  const effHours = hours ?? Float64Array.from({ length: n }, (_, i) => i * dt);
+  const isBuilding = config.site_topology === "building_distributed";
+  const txCap = config.building_transformer_mw;
+  const pBuildingBase = generateBuildingBaseLoadProfile(effHours, tDb, config);
+
   const pItRigid = wl.pItRigid;
   const pPvAvail = new Float64Array(n);
   const pWindAvail = new Float64Array(n);
@@ -89,12 +100,15 @@ export function runCoupledDispatch(
         const rn = maxRen > 0.1 ? pRenAvail[t] / (maxRen + 1e-6) : 0;
         const pn = priceBuy[t] / (maxPr + 1e-6);
         const dm = drMask[t] ? 1 : 0;
-        // Joint LP weights marginal price, renewable surplus & DR reward aggressively
+        const cong = isBuilding
+          ? clamp((pBuildingBase[t] + pTotalRigid[t] - txCap * 0.88) / Math.max(config.it_power_mw, 0.1), 0, 1.5)
+          : 0;
+        // Joint LP weights marginal price, renewable surplus, DR reward & transformer headroom
         const sc = greenPrio
-          ? 1.7 * rn - 0.7 * pn - 1.3 * dm
+          ? 1.7 * rn - 0.7 * pn - 1.3 * dm - 1.4 * cong
           : isLp
-            ? 1.25 * rn - 1.65 * pn - 1.8 * dm
-            : 0.55 * rn - 1.45 * pn - 1.3 * dm;
+            ? 1.25 * rn - 1.65 * pn - 1.8 * dm - 1.4 * cong
+            : 0.55 * rn - 1.45 * pn - 1.3 * dm - 1.4 * cong;
         scores[k] = sc;
         sorted[k] = sc;
       }
@@ -112,12 +126,17 @@ export function runCoupledDispatch(
           availDown[k] = wl.maxShiftDown[t] * shiftFactor;
           totDown += availDown[k];
         } else if (scores[k] > med + 0.04) {
-          availUp[k] = wl.maxShiftUp[t] * shiftFactor;
+          const txUpRoom = isBuilding
+            ? Math.max(0, (txCap * 0.95 - pBuildingBase[t]) * 0.86 - pItRigid[t])
+            : Infinity;
+          availUp[k] = Math.min(wl.maxShiftUp[t] * shiftFactor, txUpRoom);
           totUp += availUp[k];
         }
-        const crit = drMask[t] === 1 || priceBuy[t] >= config.base_flat_price_cny * (isLp ? 1.85 : 1.95);
+        const txOver = isBuilding && pBuildingBase[t] + pTotalRigid[t] - availDown[k] > txCap * 0.96;
+        const crit =
+          drMask[t] === 1 || txOver || priceBuy[t] >= config.base_flat_price_cny * (isLp ? 1.85 : 1.95);
         if (crit) {
-          pDvfs[t] = wl.maxDvfsCurtail[t] * (drMask[t] ? 1.0 : isLp ? 0.7 : 0.55);
+          pDvfs[t] = wl.maxDvfsCurtail[t] * (drMask[t] || txOver ? 1.0 : isLp ? 0.7 : 0.55);
         }
       }
       const moved = Math.min(totDown, totUp);
@@ -138,11 +157,13 @@ export function runCoupledDispatch(
       const lowTh = config.base_flat_price_cny * 0.68;
       const highTh = config.base_flat_price_cny * 1.35;
       for (let t = 0; t < n; t++) {
-        if (drMask[t] || priceBuy[t] >= highTh) {
+        const txTight = isBuilding && pBuildingBase[t] + pTotalRigid[t] - pShiftDown[t] + pShiftUp[t] - pDvfs[t] > txCap * 0.94;
+        const txChgRoom = !isBuilding || pBuildingBase[t] + pTotalRigid[t] < txCap * 0.9;
+        if (drMask[t] || priceBuy[t] >= highTh || txTight) {
           const dis = Math.min(qMax, tesE / dt);
           qTesDis[t] = dis;
           tesE -= dis * dt;
-        } else if (priceBuy[t] <= lowTh || pRenAvail[t] > config.it_power_mw * 1.1) {
+        } else if (txChgRoom && (priceBuy[t] <= lowTh || pRenAvail[t] > config.it_power_mw * 1.1)) {
           const chg = Math.min(qMax, (tesCap - tesE) / (0.94 * dt));
           qTesChg[t] = chg;
           tesE += chg * 0.94 * dt;
@@ -174,13 +195,15 @@ export function runCoupledDispatch(
       for (let t = 0; t < n; t++) {
         const nl = thTmp.pTotalMw[t] - pRenAvail[t];
         const pr = priceBuy[t];
+        const txCombined = isBuilding ? pBuildingBase[t] + Math.max(nl, 0) : 0;
+        const txNeedShave = isBuilding && txCombined > txCap * 0.94;
         if (nl < 0) {
           const want = Math.min(-nl, pMax);
           const maxC = Math.max((socMax - energy) / (eta * dt), 0);
           const c = Math.min(want, maxC);
           pBessChg[t] = c;
           energy += c * eta * dt;
-        } else if (drMask[t] || pr >= highTh) {
+        } else if (drMask[t] || pr >= highTh || txNeedShave) {
           const want = Math.min(nl, pMax);
           const maxD = Math.max(((energy - socMin) * eta) / dt, 0);
           const d = Math.min(want, maxD);
@@ -188,7 +211,8 @@ export function runCoupledDispatch(
           energy -= (d * dt) / eta;
         } else if (!greenPrio && pr <= lowTh) {
           const maxC = Math.max((socMax - energy) / (eta * dt), 0);
-          const c = Math.min(pMax * (isLp ? 0.92 : 0.85), maxC);
+          const txHeadroom = isBuilding ? Math.max(txCap * 0.96 - (pBuildingBase[t] + nl), 0) : pMax;
+          const c = Math.min(pMax * (isLp ? 0.92 : 0.85), maxC, txHeadroom);
           pBessChg[t] = c;
           energy += c * eta * dt;
         }
@@ -197,21 +221,23 @@ export function runCoupledDispatch(
     }
   }
 
-  // Final exact nonlinear thermal evaluation
+  // Final exact nonlinear thermal evaluation (including building heat recovery relief)
   const pItOpt = new Float64Array(n);
   const tesNetFinal = new Float64Array(n);
   for (let t = 0; t < n; t++) {
     pItOpt[t] = Math.max(pItRigid[t] - pShiftDown[t] + pShiftUp[t] - pDvfs[t], 0.05);
     tesNetFinal[t] = qTesDis[t] - qTesChg[t];
   }
-  const thermalNoTes = evaluateThermalAndPue(pItOpt, tWb, tDb, config);
-  const thermalOpt = evaluateThermalAndPue(pItOpt, tWb, tDb, config, tesNetFinal);
+  const qHeatReused = computeBuildingHeatRecovery(pItOpt, tDb, effHours, config);
+  const thermalNoTes = evaluateThermalAndPue(pItOpt, tWb, tDb, config, undefined, qHeatReused);
+  const thermalOpt = evaluateThermalAndPue(pItOpt, tWb, tDb, config, tesNetFinal, qHeatReused);
   const pTotalOpt = thermalOpt.pTotalMw;
 
   const pRenSelfUse = new Float64Array(n);
   const pGridImport = new Float64Array(n);
   const pGridExport = new Float64Array(n);
   const pCurtail = new Float64Array(n);
+  const pTransformerLoad = new Float64Array(n);
   const drItReduction = new Float64Array(n);
   const drCoolingCoreduction = new Float64Array(n);
   const drTesReduction = new Float64Array(n);
@@ -235,6 +261,7 @@ export function runCoupledDispatch(
       pCurtail[t] = excess;
     }
     pGridImport[t] = Math.max(fac + chg - selfUse - dis, 0);
+    pTransformerLoad[t] = pBuildingBase[t] + pGridImport[t];
 
     drItReduction[t] = Math.max(pItRigid[t] - pItOpt[t], 0);
     drCoolingCoreduction[t] = Math.max(thermalRigid.pCoolingMw[t] - thermalNoTes.pCoolingMw[t], 0);
@@ -270,5 +297,8 @@ export function runCoupledDispatch(
     drTesReduction,
     drBessReduction,
     drTotalReduction,
+    pBuildingBase,
+    pTransformerLoad,
+    qHeatReused,
   };
 }

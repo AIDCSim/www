@@ -16,9 +16,48 @@ import type { AppEnv, AuthViewer, Env } from "./env";
 
 const SimulationConfigPatchSchema = z
   .object({
-    it_power_mw: z.number().min(1).max(200).optional().describe("Installed IT power capacity in MW (1–200 MW)."),
+    site_topology: z
+      .enum(["centralized_campus", "building_distributed"])
+      .optional()
+      .describe("Deployment topology: greenfield centralized campus or urban building-distributed AI room."),
+    building_count: z
+      .number()
+      .int()
+      .min(1)
+      .max(30)
+      .optional()
+      .describe("Number of interconnected office/commercial buildings (building_distributed mode, 1–30)."),
+    building_transformer_mw: z
+      .number()
+      .min(0.1)
+      .max(100)
+      .optional()
+      .describe("Total existing 10kV building transformer capacity in MW shared with office base load."),
+    building_base_load_mw: z
+      .number()
+      .min(0)
+      .max(80)
+      .optional()
+      .describe("Peak daytime non-IT office/commercial/HVAC base load in MW."),
+    heat_recovery_enabled: z
+      .boolean()
+      .optional()
+      .describe("Enable liquid-cooling waste-heat recovery for building space heating and domestic hot water (ERE)."),
+    heat_recovery_efficiency: z
+      .number()
+      .min(0)
+      .max(0.85)
+      .optional()
+      .describe("Plate heat-exchanger waste-heat recovery efficiency (0–0.85)."),
+    heating_fuel_price_cny_kwh_th: z
+      .number()
+      .min(0)
+      .max(2.0)
+      .optional()
+      .describe("Displaced building heating energy price in CNY/kWh_th."),
+    it_power_mw: z.number().min(0.1).max(200).optional().describe("Installed IT power capacity in MW (0.1–200 MW; supports 100 kW+ building nodes)."),
     gpu_arch: z
-      .enum(["h100_h200", "b200_nvl72", "ascend_910c", "hybrid_gpu_cpu"])
+      .enum(["h100_h200", "b200_nvl72", "ascend_910c", "rtx_pro_6000d", "hybrid_gpu_cpu"])
       .optional()
       .describe("GPU cluster hardware architecture."),
     onboarding_rate: z.number().min(0.1).max(1.0).optional().describe("Server rack onboarding utilization ratio (0.1–1.0)."),
@@ -42,7 +81,7 @@ const SimulationConfigPatchSchema = z
     bess_efficiency: z.number().min(0.75).max(0.98).optional().describe("BESS round-trip charge/discharge efficiency."),
     tes_capacity_mwh_th: z.number().min(0).max(500).optional().describe("Chilled-water thermal energy storage (TES) capacity in MWh_th."),
     market_mode: z
-      .enum(["jiangsu_tou", "jiangsu_spot"])
+      .enum(["jiangsu_tou", "jiangsu_spot", "urban_commercial_tou"])
       .optional()
       .describe("Electricity market settlement tariff mode."),
     dispatch_strategy: z
@@ -232,6 +271,7 @@ function formatScenarioItem(row: ScenarioRow) {
     name: row.name,
     notes: row.notes,
     owner: row.owner_username,
+    site_topology: cfg.site_topology ?? "centralized_campus",
     it_power_mw: cfg.it_power_mw,
     gpu_arch: cfg.gpu_arch,
     cooling_type: cfg.cooling_type,
@@ -370,7 +410,7 @@ export function registerSimulationRoutes(app: OpenAPIHono<AppEnv>): void {
           id: "annual",
           zh: "全年 8760h 与两高 / 650号文合规核验",
           en: "Annual 8,760h & NDRC No. 650 / Dual-High Compliance",
-          kw: "8760 annual 650 2589 tce pue green share self use 全年 两高 节能审查 650号文 绿电直连 标煤",
+          kw: "8760 annual 650 2589 tce pue ere green share self use building distributed 全年 两高 节能审查 650号文 绿电直连 标煤 楼宇 分布式 写字楼 余热 变压器 BIPV VPP PRO 6000D",
         },
         {
           id: "dr",

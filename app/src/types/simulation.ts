@@ -1,10 +1,18 @@
-export type GpuArch = "h100_h200" | "b200_nvl72" | "ascend_910c" | "hybrid_gpu_cpu";
+export type SiteTopology = "centralized_campus" | "building_distributed";
+export type GpuArch = "h100_h200" | "b200_nvl72" | "ascend_910c" | "rtx_pro_6000d" | "hybrid_gpu_cpu";
 export type CoolingType = "hybrid_dlc" | "chilled_water_air" | "immersion";
 export type DispatchStrategy = "baseline" | "tou_arbitrage" | "green_tracking" | "joint_optimal_lp";
-export type MarketMode = "jiangsu_tou" | "jiangsu_spot";
+export type MarketMode = "jiangsu_tou" | "jiangsu_spot" | "urban_commercial_tou";
 export type TypicalDayType = "summer_peak" | "meiyu_cloudy" | "spring_valley" | "winter_free_cool";
 
 export interface SimulationConfig {
+  site_topology: SiteTopology;
+  building_count: number;
+  building_transformer_mw: number;
+  building_base_load_mw: number;
+  heat_recovery_enabled: boolean;
+  heat_recovery_efficiency: number;
+  heating_fuel_price_cny_kwh_th: number;
   it_power_mw: number;
   gpu_arch: GpuArch;
   onboarding_rate: number;
@@ -126,6 +134,7 @@ export interface SimulationResult {
       demand_bill_wan_cny: number;
       export_rev_wan_cny: number;
       dr_rev_wan_cny: number;
+      heat_rev_wan_cny: number;
       om_cost_wan_cny: number;
       net_power_cost_wan_cny: number;
       rigid_baseline_cost_wan_cny: number;
@@ -144,6 +153,27 @@ export interface SimulationResult {
       annual_dr_mwh: number;
       dr_energy_rev_wan_cny: number;
       dr_capacity_rev_wan_cny: number;
+    };
+    building_distributed: {
+      enabled: boolean;
+      building_count: number;
+      per_building_it_kw: number;
+      est_machine_room_area_m2: number;
+      transformer_capacity_mw: number;
+      peak_building_base_mw: number;
+      peak_combined_rigid_mw: number;
+      peak_combined_opt_mw: number;
+      transformer_overload_hours_rigid: number;
+      transformer_overload_hours_opt: number;
+      pass_transformer_cap: boolean;
+      avoided_expansion_kva: number;
+      avoided_expansion_capex_wan_cny: number;
+      transformer_utilization_pct: number;
+      annual_ere: number;
+      total_heat_reused_mwh_th: number;
+      heat_recovery_rev_wan_cny: number;
+      heat_carbon_avoided_t: number;
+      in_building_latency_ms: number;
     };
   };
   typical_day: {
@@ -184,6 +214,10 @@ export interface SimulationResult {
     dr_tes_reduction_mw: number[];
     dr_bess_reduction_mw: number[];
     dr_total_reduction_mw: number[];
+    p_building_base_mw: number[];
+    p_transformer_load_mw: number[];
+    p_transformer_limit_mw: number;
+    q_heat_reused_mw_th: number[];
   };
   monthly: Array<{
     month: number;

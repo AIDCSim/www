@@ -2,7 +2,7 @@
 title: Agent 接入与 Rungent 助手
 group: Agent 与集成
 description: "通过工作台内置 Rungent 智算助手（⌘J）、⌘K 全局搜索、Streamable HTTP MCP（/mcp）、rungent-cli、skill.md 与个人访问令牌驱动 AIDCSim。"
-order: 6
+order: 7
 ---
 
 # Agent 接入与 Rungent 助手

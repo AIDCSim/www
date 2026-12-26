@@ -18,11 +18,8 @@ import { type Env, publicOrigin } from "./env";
 
 const SKILL_GUIDE = `# AIDCSim
 
-AIDCSim is a cloud-hosted engineering co-simulation platform for 1–200 MW AI data centers:
-coupling 4-class GPU cluster workloads, liquid/air cooling thermodynamics and dynamic PUE,
-direct-connected PV/wind/BESS/TES energy matching, convex linear-programming dispatch, Jiangsu
-TOU/Spot electricity markets, 1-Hz micro-transient ramp damping, and NDRC No. 650 / GB/T 2589
-regulatory compliance.
+AIDCSim is a cloud-hosted engineering co-simulation platform for **0.1–200 MW** AI data centers, covering both greenfield centralized campuses (\`centralized_campus\`) and urban building-distributed computing centers (\`building_distributed\`):
+coupling 4-class GPU cluster workloads (including \`rtx_pro_6000d\`), liquid/air cooling thermodynamics and dynamic PUE / ISO/IEC 30134-6 ERE waste-heat recovery, existing 10kV building transformer headroom reuse, direct-connected PV/BIPV/wind/BESS/TES dispatch, Jiangsu TOU/Spot and urban commercial TOU markets, 1-Hz micro-transient ramp damping, and NDRC No. 650 / GB/T 2589 compliance.
 
 Authenticate with a workspace Personal Access Token (\`aidcsim_pat_...\`, generated from the
 **Connect** panel inside the \`/app\` assistant dock after signing in at \`/login/\`) as
@@ -52,6 +49,7 @@ function buildInstructions(identity: Identity): string {
     "DOMAIN & REGULATORY FACTS:",
     "- NDRC / NEA No. 650 (发改能源〔2025〕650号文) green-power direct-connection compliance requires all three thresholds simultaneously: (1) renewable self-use of generation `self_use_of_gen_pct >= 60%`, (2) green share of total facility electricity `green_share_of_load_pct >= 30%` for 2025 (`>= 35%` for 2030), and (3) surplus grid export of generation `export_of_gen_pct <= 20%`.",
     "- GB/T 2589 energy conservation review ('两高' / 能评) converts annual facility electricity at `0.1229 tce/MWh` (equivalent coal, 当量值) and `0.298 tce/MWh` (primary value, 等价值). Equivalent consumption `< 10,000 tce` falls under municipal review; `>= 10,000 tce` requires provincial NDRC review.",
+    "- Building-distributed mode (`site_topology: \"building_distributed\"`, 0.1–10 MW) models embedded AI rooms inside office/commercial towers sharing existing 10kV transformer headroom (`building_transformer_mw` minus daytime `building_base_load_mw`), `rtx_pro_6000d` edge clusters, `urban_commercial_tou` pricing, multi-building VPP aggregation (`building_count`), and ISO/IEC 30134-6 liquid waste-heat recovery (`heat_recovery_enabled`, reporting `annual_ere = (E_total - E_heat_reuse) / E_IT`).",
     "- Economic fields ending in `_wan_cny` are in units of 10,000 CNY (万元); `lcoe_cny_kwh` is net levelized electricity cost in CNY/kWh (元/kWh).",
     "- Studio views addressable via `/app?tab=<tab>`: `twin` (3D Digital Twin & Sankey), `typical` (15-min Typical Day), `annual` (8,760h Annual & Compliance), `dr` (Demand Response & 1Hz Transients), `sizing` (PV × BESS Optimizer), `research` (Equations & Policies).",
     "- CITATIONS: Every technical claim or formula taken from documentation or policy search hits must carry its `[n]` citation marker.",

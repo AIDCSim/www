@@ -2,7 +2,7 @@
 title: Agent Integration (Rungent & MCP)
 group: Agents & Integration
 description: "Operate AIDCSim through the in-app Rungent assistant (⌘J), ⌘K search, Streamable HTTP MCP (/mcp), rungent-cli, skill.md, and Personal Access Tokens."
-order: 6
+order: 7
 ---
 
 # Agent Integration (Rungent & MCP)

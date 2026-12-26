@@ -1,10 +1,11 @@
 import type * as echarts from "echarts";
 import { useMemo } from "react";
 import { useI18n } from "../i18n";
-import type { SimulationResult, TypicalDayType } from "../types/simulation";
+import type { SimulationConfig, SimulationResult, TypicalDayType } from "../types/simulation";
 import { EChartBox } from "./EChartBox";
 
 interface TypicalDayViewProps {
+  config: SimulationConfig;
   data: SimulationResult["typical_day"];
   selectedDay: TypicalDayType;
   onSelectDay: (d: TypicalDayType) => void;
@@ -18,11 +19,74 @@ const DAY_TYPES: TypicalDayType[] = [
 ];
 
 export function TypicalDayView({
+  config,
   data,
   selectedDay,
   onSelectDay,
 }: TypicalDayViewProps) {
   const { t } = useI18n();
+  const isBuilding = config.site_topology === "building_distributed";
+
+  // Chart 0 (Building-Distributed): Existing Transformer Headroom & Waste-Heat Recovery
+  const buildingOption = useMemo<echarts.EChartsCoreOption>(() => {
+    if (!isBuilding) return {};
+    return {
+      tooltip: { trigger: "axis", axisPointer: { type: "cross" } },
+      legend: { top: 0, textStyle: { fontSize: 11 } },
+      grid: { left: 52, right: 64, top: 44, bottom: 32 },
+      xAxis: {
+        type: "category",
+        data: data.timestamps,
+        boundaryGap: false,
+        axisLabel: { fontSize: 11, interval: 7 },
+      },
+      yAxis: [
+        { type: "value", name: "MW", nameTextStyle: { fontSize: 11 }, axisLabel: { fontSize: 11 } },
+        {
+          type: "value",
+          name: "MW_th",
+          nameTextStyle: { fontSize: 11 },
+          axisLabel: { fontSize: 11 },
+          splitLine: { show: false },
+        },
+      ],
+      series: [
+        {
+          name: t("typical.officeBase"),
+          type: "line",
+          stack: "tx",
+          areaStyle: { opacity: 0.4 },
+          symbol: "none",
+          color: "#EAB308",
+          data: data.p_building_base_mw,
+        },
+        {
+          name: t("typical.gridImport"),
+          type: "line",
+          stack: "tx",
+          areaStyle: { opacity: 0.45 },
+          symbol: "none",
+          color: "#4F46E5",
+          data: data.p_grid_import_mw,
+        },
+        {
+          name: t("typical.txLimit"),
+          type: "line",
+          symbol: "none",
+          lineStyle: { type: "dashed", width: 2.2, color: "#E11D48" },
+          data: data.timestamps.map(() => data.p_transformer_limit_mw),
+        },
+        {
+          name: t("typical.heatReused"),
+          type: "line",
+          yAxisIndex: 1,
+          symbol: "none",
+          lineStyle: { width: 2.4, color: "#F97316" },
+          data: data.q_heat_reused_mw_th,
+        },
+      ],
+    };
+  }, [data, isBuilding, t]);
 
   // Chart 1: IT Workload Decomposition + Rigid vs Flex Optimized IT Load
   const itOption = useMemo<echarts.EChartsCoreOption>(
@@ -331,6 +395,15 @@ export function TypicalDayView({
           );
         })}
       </div>
+
+      {isBuilding && (
+        <div className="rounded-xl border border-amber-200 bg-white p-4 shadow-xs">
+          <h3 className="mb-2 text-sm font-semibold text-slate-900">
+            {t("typical.chartBuildingTitle")}
+          </h3>
+          <EChartBox option={buildingOption} height={310} />
+        </div>
+      )}
 
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <h3 className="mb-2 text-sm font-semibold text-slate-900">

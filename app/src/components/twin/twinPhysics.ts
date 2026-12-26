@@ -70,6 +70,16 @@ export interface TwinFrameSnapshot {
   drCoolingCoreductionMw: number;
   drTesReductionMw: number;
   drBessReductionMw: number;
+  // Building-distributed telemetry
+  isBuildingDistributed: boolean;
+  buildingCount: number;
+  pBuildingBaseMw: number;
+  pTransformerLoadMw: number;
+  pTransformerLimitMw: number;
+  transformerUtilPct: number;
+  qHeatReusedMwTh: number;
+  instantEre: number;
+  officeOccupancyFactor: number;
   // Derived 3D physical animation parameters
   sunElevationRad: number;
   sunPosition: [number, number, number];
@@ -178,6 +188,20 @@ export function computeTwinFrame(sim: SimulationResult, rawStepIdx: number): Twi
   const drTesReductionMw = td.dr_tes_reduction_mw[stepIdx];
   const drBessReductionMw = td.dr_bess_reduction_mw[stepIdx];
 
+  const isBuildingDistributed = cfg.site_topology === "building_distributed";
+  const buildingCount = cfg.building_count ?? 1;
+  const pBuildingBaseMw = td.p_building_base_mw?.[stepIdx] ?? 0;
+  const pTransformerLoadMw = td.p_transformer_load_mw?.[stepIdx] ?? pGridImportMw;
+  const pTransformerLimitMw = td.p_transformer_limit_mw ?? cfg.building_transformer_mw;
+  const transformerUtilPct =
+    pTransformerLimitMw > 0.05 ? clamp((pTransformerLoadMw / pTransformerLimitMw) * 100, 0, 150) : 0;
+  const qHeatReusedMwTh = td.q_heat_reused_mw_th?.[stepIdx] ?? 0;
+  const instantEre = Number(((pTotalOptMw - qHeatReusedMwTh) / Math.max(pItOptMw, 0.05)).toFixed(3));
+  const officeOccupancyFactor =
+    isBuildingDistributed && cfg.building_base_load_mw > 0.01
+      ? clamp((pBuildingBaseMw / cfg.building_base_load_mw - 0.22) / 0.78, 0.08, 1)
+      : 0;
+
   // Solar arc for Changzhou (31.8N)
   const sunAngle = ((hourFloat - 6) / 12) * Math.PI; // 0 at 06:00, PI/2 at 12:00, PI at 18:00
   const sunSin = Math.sin(sunAngle);
@@ -226,7 +250,10 @@ export function computeTwinFrame(sim: SimulationResult, rawStepIdx: number): Twi
 
   // Assign each of the 4 rows to a workload pod proportionally, weighted cleanly
   const rowPods: WorkloadPod[] = ["pretrain", "posttrain", "inference", "batch"];
-  const rowZPositions = [-4.2, -1.6, 1.6, 4.2];
+  const cols = isBuildingDistributed ? 8 : 16;
+  const rowZPositions = isBuildingDistributed ? [-2.7, -0.9, 0.9, 2.7] : [-4.2, -1.6, 1.6, 4.2];
+  const startX = isBuildingDistributed ? -5.0 : -13.2;
+  const stepX = isBuildingDistributed ? 0.92 : 0.96;
   const racks: RackTelemetry[] = [];
   let maxRackTempC = coolantSupplyTempC;
   const rackDensityKw = sim.cluster_summary.rack_density_kw;
@@ -238,10 +265,10 @@ export function computeTwinFrame(sim: SimulationResult, rawStepIdx: number): Twi
     const podRatedMw = Math.max(activeItRated * Math.max(share, 0.05), 0.05);
     const basePodUtil = clamp((podMw * flexScale) / podRatedMw, 0.18, 0.99);
 
-    for (let c = 0; c < 16; c++) {
-      const idx = r * 16 + c;
+    for (let c = 0; c < cols; c++) {
+      const idx = r * cols + c;
       // Deterministic slight spatial variation (hotter toward center of aisle, cooler near CDU ends)
-      const centerHotspot = 1 - Math.abs(c - 7.5) / 8.5;
+      const centerHotspot = 1 - Math.abs(c - (cols - 1) / 2) / (cols / 2 + 0.5);
       const microRipple = Math.sin(idx * 1.7 + stepIdx * 0.35) * 0.045;
       const util = clamp(basePodUtil * (0.88 + 0.18 * centerHotspot) + microRipple, 0.15, 1.0);
       const powerKw = Number((rackDensityKw * util).toFixed(1));
@@ -253,7 +280,7 @@ export function computeTwinFrame(sim: SimulationResult, rawStepIdx: number): Twi
         index: idx,
         row: r,
         col: c,
-        x: -13.2 + c * 0.96,
+        x: startX + c * stepX,
         z: rowZPositions[r],
         pod,
         powerKw,
@@ -266,23 +293,140 @@ export function computeTwinFrame(sim: SimulationResult, rawStepIdx: number): Twi
     }
   }
 
-  const pvGlowIntensity = cfg.pv_capacity_mw > 0.1 ? clamp(pPvMw / cfg.pv_capacity_mw, 0, 1) : 0;
-  const windRotorRpm = cfg.wind_capacity_mw > 0.1 ? clamp((pWindMw / cfg.wind_capacity_mw) * 24, 2, 26) : 0;
-  const coolingFanRpm = clamp((qCoolingMwTh / Math.max(cfg.it_power_mw * 1.25, 1)) * 42, 8, 52);
+  const pvGlowIntensity = cfg.pv_capacity_mw > 0.01 ? clamp(pPvMw / cfg.pv_capacity_mw, 0, 1) : 0;
+  const windRotorRpm = cfg.wind_capacity_mw > 0.05 ? clamp((pWindMw / cfg.wind_capacity_mw) * 24, 2, 26) : 0;
+  const coolingFanRpm = clamp((qCoolingMwTh / Math.max(cfg.it_power_mw * 1.25, 0.1)) * 42, 8, 52);
 
   const bessMode: TwinFrameSnapshot["bessMode"] =
-    pBessNetMw > 0.08 ? "discharging" : pBessNetMw < -0.08 ? "charging" : "idle";
+    pBessNetMw > 0.01 ? "discharging" : pBessNetMw < -0.01 ? "charging" : "idle";
 
-  // 3D Energy & Thermal Conduit Paths matching CampusScene world coordinates:
-  // Compute Hall center: (-6, 0, 0)
-  // Cooling Plant + Towers: (-6, 0, -13)
-  // TES Tank: (5.5, 0, -12.5)
-  // Substation / Main Bus: (8.5, 0, -2.5)
-  // BESS Yard: (12.5, 0, 6.5)
-  // Ground PV Array: (-4.5, 0, 13.5)
-  // Wind Turbine: (16.5, 0, -11.5)
-  // Grid Pylon: (18.5, 0, -2.5)
-  const streams: EnergyStreamSpec[] = [
+  const streams: EnergyStreamSpec[] = isBuildingDistributed
+    ? [
+        {
+          id: "grid_interconnect",
+          kind: "power",
+          active: pTransformerLoadMw > 0.01,
+          magnitudeMw: pTransformerLoadMw,
+          color: drActive ? "#f43f5e" : transformerUtilPct > 92 ? "#ef4444" : "#fb923c",
+          reverse: false,
+          points: [
+            [15.5, 0.9, -2.6],
+            [11.5, 0.9, -2.6],
+            [9.1, 1.2, -2.6],
+          ],
+        },
+        {
+          id: "pv_to_bus",
+          kind: "power",
+          active: cfg.pv_capacity_mw > 0.01 && pPvMw > 0.01,
+          magnitudeMw: pPvMw * 4,
+          color: "#f59e0b",
+          reverse: false,
+          points: [
+            [-1.5, 21.8, 3.8],
+            [3.6, 12.0, 3.8],
+            [6.2, 3.8, 1.8],
+            [8.0, 1.4, -1.6],
+          ],
+        },
+        {
+          id: "bess_bus",
+          kind: "power",
+          active: Math.abs(pBessNetMw) > 0.01,
+          magnitudeMw: Math.abs(pBessNetMw) * 4,
+          color: pBessNetMw >= 0 ? "#a855f7" : "#38bdf8",
+          reverse: pBessNetMw < 0,
+          points: [
+            [8.4, 1.3, 2.2],
+            [8.4, 1.3, 0.2],
+            [8.4, 1.3, -1.6],
+          ],
+        },
+        {
+          id: "bus_to_hall",
+          kind: "power",
+          active: pItOptMw > 0.01,
+          magnitudeMw: (pItOptMw + pElecLossMw) * 4,
+          color: "#6366f1",
+          reverse: false,
+          points: [
+            [7.2, 1.4, -2.2],
+            [4.8, 1.4, -1.0],
+            [3.3, 1.4, 0.0],
+          ],
+        },
+        {
+          id: "bus_to_office",
+          kind: "power",
+          active: pBuildingBaseMw > 0.01,
+          magnitudeMw: pBuildingBaseMw * 3,
+          color: "#eab308",
+          reverse: false,
+          points: [
+            [7.4, 1.6, -2.0],
+            [3.0, 3.8, -0.4],
+            [2.6, 11.5, -0.2],
+            [2.6, 19.6, -0.2],
+          ],
+        },
+        {
+          id: "bus_to_cooling",
+          kind: "power",
+          active: pCoolingMw > 0.005,
+          magnitudeMw: pCoolingMw * 5,
+          color: "#06b6d4",
+          reverse: false,
+          points: [
+            [7.6, 1.3, -2.8],
+            [3.3, 4.0, -2.0],
+            [3.1, 14.0, -1.8],
+            [-2.5, 21.8, -1.6],
+          ],
+        },
+        {
+          id: "coolant_supply",
+          kind: "coolant",
+          active: qCoolingMwTh > 0.01,
+          magnitudeMw: qCoolingMwTh * 4,
+          color: "#38bdf8",
+          reverse: false,
+          points: [
+            [-4.2, 21.6, -1.6],
+            [-4.2, 12.0, -3.5],
+            [-4.2, 3.2, -3.2],
+            [-1.5, 2.8, -2.7],
+          ],
+        },
+        {
+          id: "coolant_return",
+          kind: "coolant",
+          active: qCoolingMwTh > 0.01,
+          magnitudeMw: qCoolingMwTh * 4,
+          color: "#fb7185",
+          reverse: false,
+          points: [
+            [2.8, 2.8, 2.7],
+            [2.8, 3.2, -2.8],
+            [2.4, 12.5, -3.2],
+            [-1.8, 21.6, -1.6],
+          ],
+        },
+        {
+          id: "heat_recovery",
+          kind: "coolant",
+          active: qHeatReusedMwTh > 0.01,
+          magnitudeMw: qHeatReusedMwTh * 6,
+          color: "#f97316",
+          reverse: false,
+          points: [
+            [3.1, 1.8, 1.2],
+            [2.9, 5.2, 0.6],
+            [2.6, 12.5, 0.5],
+            [2.2, 18.8, 0.5],
+          ],
+        },
+      ]
+    : [
     {
       id: "pv_to_bus",
       kind: "power",
@@ -423,6 +567,15 @@ export function computeTwinFrame(sim: SimulationResult, rawStepIdx: number): Twi
     drCoolingCoreductionMw,
     drTesReductionMw,
     drBessReductionMw,
+    isBuildingDistributed,
+    buildingCount,
+    pBuildingBaseMw,
+    pTransformerLoadMw,
+    pTransformerLimitMw,
+    transformerUtilPct: Number(transformerUtilPct.toFixed(1)),
+    qHeatReusedMwTh,
+    instantEre,
+    officeOccupancyFactor,
     sunElevationRad,
     sunPosition: [sunX, sunY, sunZ],
     daylightFactor,

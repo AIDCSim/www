@@ -39,6 +39,7 @@ const ui = {
     workloads: "算力负荷模型",
     cooling: "制冷与动态 PUE",
     dispatch: "源网荷储与 LP",
+    buildingDistributed: "楼宇分布式算力",
     compliance: "650号文与能评",
     project: "平台入口",
     releases: "版本发布",
@@ -51,7 +52,7 @@ const ui = {
     notFoundLead: "这里没有这个页面。你可以回到官网首页、查阅技术文档或登录客户工作台。",
     home: "官网首页",
     capabilitiesLabel: "通用引擎边界",
-    capScale: "全尺度 MW – GW 集群",
+    capScale: "100 kW 楼宇 – GW 园区",
     capRes: "15分钟 · 8760h · 1Hz",
     capPolicy: "一客一工作台 · 原生支持 Agent",
     heroEyebrow: "通用 AI 算力中心算电协同仿真平台 · 按客户专属定制 · 支持 Agent",
@@ -116,7 +117,8 @@ const ui = {
     formScale: "规划 IT 算力规模",
     formScaleOptions: [
       { value: "", label: "请选择规划规模" },
-      { value: "<10MW", label: "10 MW 以下（边缘 / 行业智算）" },
+      { value: "<1MW", label: "1 MW 以下（楼宇分布式 / 边缘机房）" },
+      { value: "<10MW", label: "1 – 10 MW（边缘 / 行业智算）" },
       { value: "10-30MW", label: "10 – 30 MW（中型区域智算中心）" },
       { value: "30-100MW", label: "30 – 100 MW（大型训练/推理园区）" },
       { value: "100-300MW", label: "100 – 300 MW（超大规模算力枢纽）" },
@@ -194,6 +196,7 @@ const ui = {
     workloads: "AI Workloads",
     cooling: "Cooling & PUE",
     dispatch: "Dispatch & LP",
+    buildingDistributed: "Building-Distributed AI",
     compliance: "Compliance & Review",
     project: "Platform",
     releases: "Releases",
@@ -206,7 +209,7 @@ const ui = {
     notFoundLead: "That page is not here. Return home, browse documentation, or sign in to your workspace.",
     home: "Home",
     capabilitiesLabel: "Universal engine",
-    capScale: "MW to GW-scale AI Clusters",
+    capScale: "100 kW Towers – GW Campuses",
     capRes: "15-min · 8760h · 1Hz",
     capPolicy: "Tailored Workspaces · Agent-Ready",
     heroEyebrow: "Universal Cloud AI Data Center Power Simulator · Tailored Per Customer · Agent-Ready",
@@ -274,7 +277,8 @@ const ui = {
     formScale: "Target IT Power Scale",
     formScaleOptions: [
       { value: "", label: "Select target capacity" },
-      { value: "<10MW", label: "Under 10 MW (Edge / Enterprise AI)" },
+      { value: "<1MW", label: "Under 1 MW (Building-Distributed / Edge)" },
+      { value: "<10MW", label: "1 – 10 MW (Edge / Enterprise AI)" },
       { value: "10-30MW", label: "10 – 30 MW (Regional AI Hub)" },
       { value: "30-100MW", label: "30 – 100 MW (Large Training Campus)" },
       { value: "100-300MW", label: "100 – 300 MW (Hyperscale Cluster)" },
@@ -402,7 +406,7 @@ function footer(lang) {
   const l = (p) => localize(p, lang);
   return `<footer class="bottom"><div class="footer-grid">
 <div><a href="${l("/")}" class="brand">${mark}<span>AIDC<b>Sim</b></span></a><p>${t.tagline}</p></div>
-<nav aria-label="${t.docs}"><h2>${t.docs}</h2><ul><li><a href="${l("/docs/")}">${t.overview}</a></li><li><a href="${l("/docs/workloads/")}">${t.workloads}</a></li><li><a href="${l("/docs/cooling/")}">${t.cooling}</a></li><li><a href="${l("/docs/dispatch/")}">${t.dispatch}</a></li><li><a href="${l("/docs/compliance/")}">${t.compliance}</a></li></ul></nav>
+<nav aria-label="${t.docs}"><h2>${t.docs}</h2><ul><li><a href="${l("/docs/")}">${t.overview}</a></li><li><a href="${l("/docs/workloads/")}">${t.workloads}</a></li><li><a href="${l("/docs/cooling/")}">${t.cooling}</a></li><li><a href="${l("/docs/dispatch/")}">${t.dispatch}</a></li><li><a href="${l("/docs/building-distributed/")}">${t.buildingDistributed}</a></li><li><a href="${l("/docs/compliance/")}">${t.compliance}</a></li></ul></nav>
 <nav aria-label="${t.forAgents}"><h2>${t.forAgents}</h2><ul><li><a href="/skill.md">skill.md</a></li><li><a href="/llms.txt">llms.txt</a></li><li><a href="/llms-full.txt">llms-full.txt</a></li><li><a href="/releases.md">releases.md</a></li><li><a href="https://hushsign.com" target="_blank" rel="noopener">${t.hushsignLinkLabel}</a></li><li><a href="https://rungent.dev" target="_blank" rel="noopener">Rungent ↗</a></li></ul></nav>
 <nav aria-label="${t.project}"><h2>${t.project}</h2><ul><li><a href="${loginPath(lang)}">${t.customerLogin}</a></li><li><a href="${applyPath(lang)}">${t.applyAccess}</a></li><li><a href="${l("/docs/agents/")}">${t.agentSupport}</a></li><li><a href="mailto:${contactEmail}">${contactEmail}</a></li></ul></nav>
 </div><div class="colophon"><p>© ${new Date().getFullYear()} AIDCSim${t.rights}</p></div></footer>`;

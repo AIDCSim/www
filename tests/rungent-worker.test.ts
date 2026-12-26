@@ -496,4 +496,51 @@ describe("AIDCSim Worker & Rungent Integration", () => {
       globalThis.fetch = origFetch;
     }
   });
+
+  it("simulates building-distributed topology (500kW PRO 6000D) and matches building search keywords", async () => {
+    const { call, cookie } = await buildTestEnv();
+
+    const simRes = await call("/api/simulate", {
+      method: "POST",
+      headers: { Cookie: cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        preset_id: "zhongguancun_dinghao_500kw",
+        config: {
+          site_topology: "building_distributed",
+          it_power_mw: 0.5,
+          gpu_arch: "rtx_pro_6000d",
+          market_mode: "urban_commercial_tou",
+          heat_recovery_enabled: true,
+        },
+      }),
+    });
+    assert.equal(simRes.status, 200);
+    const simBody = (await simRes.json()) as {
+      config: { site_topology: string; it_power_mw: number; gpu_arch: string };
+      kpis: {
+        efficiency: { annual_pue: number };
+        building_distributed: {
+          enabled: boolean;
+          annual_ere: number;
+          pass_transformer_cap: boolean;
+          total_heat_reused_mwh_th: number;
+        };
+      };
+    };
+    assert.equal(simBody.config.site_topology, "building_distributed");
+    assert.equal(simBody.config.it_power_mw, 0.5);
+    assert.equal(simBody.config.gpu_arch, "rtx_pro_6000d");
+    assert.equal(simBody.kpis.building_distributed.enabled, true);
+    assert.equal(simBody.kpis.building_distributed.pass_transformer_cap, true);
+    assert.ok(simBody.kpis.building_distributed.total_heat_reused_mwh_th > 0);
+    assert.ok(simBody.kpis.building_distributed.annual_ere < simBody.kpis.efficiency.annual_pue);
+
+    const searchRes = await call(
+      `/rungent/v0/search?q=${encodeURIComponent("楼宇分布式")}`,
+      { headers: { Cookie: cookie } },
+    );
+    assert.equal(searchRes.status, 200);
+    const searchBody = (await searchRes.json()) as { hits: Array<{ title: string; url: string }> };
+    assert.ok(searchBody.hits.length > 0, "Expected federated search hits for 楼宇分布式");
+  });
 });

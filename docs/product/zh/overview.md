@@ -3,7 +3,7 @@ title: 概览
 description: AIDCSim 全链路仿真智算中心的用电负荷与能源系统：AI 算力任务曲线驱动制冷冷量需求与动态 PUE，耦合直连光伏、风电、储能、江苏电力市场与电网需求响应。
 eyebrow: 算力负荷 · 制冷热力 · 绿电直连 · 电力市场
 headline: 仿真每一兆瓦——从 GPU 任务到电网协同。
-lead: AIDCSim 是面向 1 MW 至 200 MW 智算中心的算电协同仿真平台。它将四类 AI 算力负荷曲线、液冷/风冷动态热力学、常州/长三角全年 8,760 小时典型气象、直连光伏储能、HiGHS 凸线性规划联合调度，以及发改能源〔2025〕650号与两高能评核验融于同一高速引擎。
+lead: AIDCSim 是面向 0.1 MW 至 200 MW 智算中心的算电协同仿真平台，同时覆盖新建集中式园区与城市楼宇分布式算力中心。它将四类 AI 算力负荷曲线、液冷/风冷动态热力学、ISO/IEC 30134-6 余热回收（ERE）、既有楼宇变压器余量错峰复用、直连光伏/BIPV 储能、HiGHS 凸线性规划联合调度，以及发改能源〔2025〕650号与两高能评核验融于同一高速引擎。
 figure: diagram
 order: 1
 ---
@@ -68,7 +68,7 @@ order: 1
 ## 系统组成
 
 <ol class="planes" aria-label="AIDCSim 系统分层">
-<li><b>输入与场景</b><ul><li>算力规模<small>1 – 200 MW（默认 7.5 MW）</small></li><li>硬件架构<small>H200 · GB200 · 昇腾 · 混合</small></li><li>气象与市场<small>8,760h TMY · 分时 / 现货</small></li><li>源储配置<small>光伏 · 风电 · BESS · TES</small></li></ul></li>
+<li><b>输入与场景</b><ul><li>算力规模<small>0.1 – 200 MW（100 kW 楼宇 – GW 园区）</small></li><li>硬件架构<small>H200 · GB200 · 昇腾 · PRO 6000D · 混合</small></li><li>气象与市场<small>8,760h TMY · 分时 / 现货</small></li><li>源储配置<small>光伏 · 风电 · BESS · TES</small></li></ul></li>
 <li><b>物理与优化核</b><ul class="bar"><li>算电热网耦合与 HiGHS 凸线性规划引擎<small>15 分钟典型日 · 全年 8,760h · 1Hz 秒级瞬态（~95 ms）</small></li></ul></li>
 <li><b>合规与寻优</b><ul><li>650号文核验<small>自用 &ge;60% · 绿电 &ge;30/35% · 上网 &le;20%</small></li><li>GB/T 2589 能评<small>折标煤 tce 与 PUE 红线</small></li><li>源储容量前沿<small>49 组 LCOE 热力矩阵</small></li><li>电网 DR 分解<small>IT × PUE + 蓄冷 + 储能</small></li></ul></li>
 <li><b>工程交付物</b><ul class="main"><li>交互式工作台<small>ECharts 15 分钟与全年视图</small></li><li>原始时序 CSV<small>96 点与 8,760 小时附表</small></li><li>可研论证摘要<small>Markdown 合规报告一键导出</small></li><li>REST API &amp; skill.md<small>支持 Agent 与脚本直接调用</small></li></ul></li>
@@ -106,5 +106,6 @@ order: 1
 <li><a href="workloads.md"><b>算力负荷与秒级瞬态</b><span>四类 AI 任务的功耗曲线、空载基荷、Checkpoint 跌落与 1Hz AllReduce 震荡。</span></a></li>
 <li><a href="cooling.md"><b>制冷热力与动态 PUE</b><span>冷板液冷、风冷冷冻水与浸没液冷的三模式 COP 与常州湿球气候模型。</span></a></li>
 <li><a href="dispatch.md"><b>联合调度与容量寻优</b><span>HiGHS 凸线性规划、江苏分时/现货市场与 8,760h 光伏 × 储能矩阵扫描。</span></a></li>
+<li><a href="building-distributed.md"><b>楼宇分布式算力</b><span>既有 10kV 变压器余量错峰复用、ISO/IEC 30134-6 余热回收（ERE）、BIPV 与多楼宇 VPP。</span></a></li>
 <li><a href="agents.md"><b>Agent 接入与调用</b><span>通过 skill.md、llms.txt 与专属云端接口，将仿真引擎无缝接入 AI Agent 工作流。</span></a></li>
 </ul>

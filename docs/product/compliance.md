@@ -2,7 +2,7 @@
 title: No. 650 & Review
 group: Optimization & Market
 description: Automated regulatory verification for NDRC No. 650 / No. 688 green direct connection and GB/T 2589 energy review & carbon accounting.
-order: 5
+order: 6
 ---
 
 # No. 650 & Review
