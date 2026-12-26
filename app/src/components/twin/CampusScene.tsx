@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { SimulationConfig } from "../../types/simulation";
 import { FlowConduit } from "./FlowParticles";
+import { BuildingDistributedModels } from "./models/BuildingDistributedModels";
 import { CampusEnvironment } from "./models/CampusEnvironment";
 import { ComputeHallBuilding } from "./models/ComputeHallBuilding";
 import { CoolingPlantModels } from "./models/CoolingPlantModels";
@@ -41,19 +42,39 @@ const CAMERA_PRESETS: Record<CameraPresetId, { pos: [number, number, number]; ta
   microgrid: { pos: [23.5, 12.5, 18.5], target: [7.5, 1.6, 3.8] },
 };
 
-function CameraRig({ preset, trigger }: { preset: CameraPresetId; trigger: number }) {
+const BUILDING_CAMERA_PRESETS: Record<
+  CameraPresetId,
+  { pos: [number, number, number]; target: [number, number, number] }
+> = {
+  overview: { pos: [38, 25, 40], target: [0, 10.5, 0] },
+  hall: { pos: [-11.5, 5.2, 9.5], target: [-1.2, 1.4, 0] },
+  thermal: { pos: [-1.5, 10.5, 7.8], target: [-1.5, 1.3, 0] },
+  cooling: { pos: [12.5, 28.5, -15.5], target: [-1.5, 21.5, -0.5] },
+  microgrid: { pos: [21.5, 12.0, 14.5], target: [6.8, 3.0, 0.4] },
+};
+
+function CameraRig({
+  preset,
+  trigger,
+  isBuilding,
+}: {
+  preset: CameraPresetId;
+  trigger: number;
+  isBuilding: boolean;
+}) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const { camera } = useThree();
-  const desiredPos = useRef(new THREE.Vector3(...CAMERA_PRESETS.overview.pos));
-  const desiredTarget = useRef(new THREE.Vector3(...CAMERA_PRESETS.overview.target));
+  const map = isBuilding ? BUILDING_CAMERA_PRESETS : CAMERA_PRESETS;
+  const desiredPos = useRef(new THREE.Vector3(...map.overview.pos));
+  const desiredTarget = useRef(new THREE.Vector3(...map.overview.target));
   const animating = useRef(false);
 
   useEffect(() => {
-    const p = CAMERA_PRESETS[preset];
+    const p = (isBuilding ? BUILDING_CAMERA_PRESETS : CAMERA_PRESETS)[preset];
     desiredPos.current.set(...p.pos);
     desiredTarget.current.set(...p.target);
     animating.current = true;
-  }, [preset, trigger]);
+  }, [preset, trigger, isBuilding]);
 
   useFrame((_, delta) => {
     if (!animating.current || !controlsRef.current) return;
@@ -76,7 +97,7 @@ function CameraRig({ preset, trigger }: { preset: CameraPresetId; trigger: numbe
       enableDamping
       dampingFactor={0.07}
       minDistance={5}
-      maxDistance={68}
+      maxDistance={96}
       maxPolarAngle={Math.PI / 2 - 0.04}
       onStart={() => {
         animating.current = false;
@@ -226,111 +247,195 @@ function SceneContent({
         </mesh>
       )}
 
-      <CampusEnvironment textures={textures} daylightFactor={frame.daylightFactor} />
+      {config.site_topology === "building_distributed" ? (
+        <>
+          <BuildingDistributedModels
+            frame={frame}
+            config={config}
+            textures={textures}
+            thermalMode={overlays.thermalMode}
+            cutawayRoof={overlays.cutawayRoof}
+            selectedAsset={selectedAsset}
+            selectedRackIdx={selectedRackIdx}
+            onSelectAsset={onSelectAsset}
+            onSelectRack={onSelectRack}
+          />
+          <ZoneTag
+            position={[-1.5, 4.6, 4.6]}
+            text={labels.hall}
+            metric={`${(frame.pItOptMw * 1000).toFixed(0)} kW`}
+            active={selectedAsset === "hall"}
+            visible={overlays.showLabels}
+            onClick={() => onSelectAsset("hall")}
+          />
+          <ZoneTag
+            position={[3.8, 3.0, 2.2]}
+            text={labels.cdu}
+            metric={
+              frame.qHeatReusedMwTh > 0.01
+                ? `+${frame.qHeatReusedMwTh.toFixed(2)} MW_th`
+                : `${frame.coolantSupplyTempC}/${frame.coolantReturnTempC}°C`
+            }
+            active={selectedAsset === "cdu"}
+            visible={overlays.showLabels}
+            onClick={() => onSelectAsset("cdu")}
+          />
+          <ZoneTag
+            position={[-3.8, 24.4, -1.6]}
+            text={labels.cooling}
+            metric={`COP ${frame.coolingCop.toFixed(1)} · ERE ${frame.instantEre.toFixed(2)}`}
+            active={selectedAsset === "cooling"}
+            visible={overlays.showLabels}
+            onClick={() => onSelectAsset("cooling")}
+          />
+          {config.tes_capacity_mwh_th > 0.05 && (
+            <ZoneTag
+              position={[1.8, 25.0, -1.8]}
+              text={labels.tes}
+              metric={`SoC ${frame.tesSocPct.toFixed(0)}%`}
+              active={selectedAsset === "tes"}
+              visible={overlays.showLabels}
+              onClick={() => onSelectAsset("tes")}
+            />
+          )}
+          {config.pv_capacity_mw > 0.01 && (
+            <ZoneTag
+              position={[-1.5, 22.8, 4.2]}
+              text={labels.pv}
+              metric={`${(frame.pPvMw * 1000).toFixed(0)} kW`}
+              active={selectedAsset === "pv"}
+              visible={overlays.showLabels}
+              onClick={() => onSelectAsset("pv")}
+            />
+          )}
+          {config.bess_energy_mwh > 0.05 && (
+            <ZoneTag
+              position={[8.4, 3.8, 3.4]}
+              text={labels.bess}
+              metric={`SoC ${frame.bessSocPct.toFixed(0)}% · ${frame.pBessNetMw >= 0 ? "+" : ""}${(frame.pBessNetMw * 1000).toFixed(0)} kW`}
+              active={selectedAsset === "bess"}
+              visible={overlays.showLabels}
+              onClick={() => onSelectAsset("bess")}
+            />
+          )}
+          <ZoneTag
+            position={[8.4, 3.8, -2.6]}
+            text={labels.substation}
+            metric={`${frame.pTransformerLoadMw.toFixed(2)}/${frame.pTransformerLimitMw.toFixed(1)} MW (${frame.transformerUtilPct.toFixed(0)}%)`}
+            active={selectedAsset === "substation"}
+            visible={overlays.showLabels}
+            onClick={() => onSelectAsset("substation")}
+          />
+        </>
+      ) : (
+        <>
+          <CampusEnvironment textures={textures} daylightFactor={frame.daylightFactor} />
 
-      <ComputeHallBuilding
-        frame={frame}
-        textures={textures}
-        thermalMode={overlays.thermalMode}
-        cutawayRoof={overlays.cutawayRoof}
-        selectedAsset={selectedAsset}
-        selectedRackIdx={selectedRackIdx}
-        onSelectAsset={onSelectAsset}
-        onSelectRack={onSelectRack}
-      />
+          <ComputeHallBuilding
+            frame={frame}
+            textures={textures}
+            thermalMode={overlays.thermalMode}
+            cutawayRoof={overlays.cutawayRoof}
+            selectedAsset={selectedAsset}
+            selectedRackIdx={selectedRackIdx}
+            onSelectAsset={onSelectAsset}
+            onSelectRack={onSelectRack}
+          />
 
-      <CoolingPlantModels
-        frame={frame}
-        config={config}
-        selectedAsset={selectedAsset}
-        onSelectAsset={onSelectAsset}
-      />
+          <CoolingPlantModels
+            frame={frame}
+            config={config}
+            selectedAsset={selectedAsset}
+            onSelectAsset={onSelectAsset}
+          />
 
-      <MicrogridModels
-        frame={frame}
-        config={config}
-        textures={textures}
-        selectedAsset={selectedAsset}
-        onSelectAsset={onSelectAsset}
-      />
+          <MicrogridModels
+            frame={frame}
+            config={config}
+            textures={textures}
+            selectedAsset={selectedAsset}
+            onSelectAsset={onSelectAsset}
+          />
 
-      {/* Pure WebGL Zone Telemetry Tags */}
-      <ZoneTag
-        position={[-6, overlays.cutawayRoof ? 5.6 : 7.0, 0]}
-        text={labels.hall}
-        metric={`${frame.pItOptMw.toFixed(2)} MW`}
-        active={selectedAsset === "hall"}
-        visible={overlays.showLabels}
-        onClick={() => onSelectAsset("hall")}
-      />
-      <ZoneTag
-        position={[2.4, 3.8, 4.5]}
-        text={labels.cdu}
-        metric={`${frame.coolantSupplyTempC}/${frame.coolantReturnTempC}°C`}
-        active={selectedAsset === "cdu"}
-        visible={overlays.showLabels && overlays.cutawayRoof}
-        onClick={() => onSelectAsset("cdu")}
-      />
-      <ZoneTag
-        position={[-6.5, 5.7, -13.6]}
-        text={labels.cooling}
-        metric={`COP ${frame.coolingCop.toFixed(1)} · PUE ${frame.pue.toFixed(2)}`}
-        active={selectedAsset === "cooling"}
-        visible={overlays.showLabels}
-        onClick={() => onSelectAsset("cooling")}
-      />
-      {config.tes_capacity_mwh_th > 0.1 && (
-        <ZoneTag
-          position={[5.5, 7.6, -12.6]}
-          text={labels.tes}
-          metric={`SoC ${frame.tesSocPct.toFixed(0)}%`}
-          active={selectedAsset === "tes"}
-          visible={overlays.showLabels}
-          onClick={() => onSelectAsset("tes")}
-        />
+          {/* Pure WebGL Zone Telemetry Tags */}
+          <ZoneTag
+            position={[-6, overlays.cutawayRoof ? 5.6 : 7.0, 0]}
+            text={labels.hall}
+            metric={`${frame.pItOptMw.toFixed(2)} MW`}
+            active={selectedAsset === "hall"}
+            visible={overlays.showLabels}
+            onClick={() => onSelectAsset("hall")}
+          />
+          <ZoneTag
+            position={[2.4, 3.8, 4.5]}
+            text={labels.cdu}
+            metric={`${frame.coolantSupplyTempC}/${frame.coolantReturnTempC}°C`}
+            active={selectedAsset === "cdu"}
+            visible={overlays.showLabels && overlays.cutawayRoof}
+            onClick={() => onSelectAsset("cdu")}
+          />
+          <ZoneTag
+            position={[-6.5, 5.7, -13.6]}
+            text={labels.cooling}
+            metric={`COP ${frame.coolingCop.toFixed(1)} · PUE ${frame.pue.toFixed(2)}`}
+            active={selectedAsset === "cooling"}
+            visible={overlays.showLabels}
+            onClick={() => onSelectAsset("cooling")}
+          />
+          {config.tes_capacity_mwh_th > 0.1 && (
+            <ZoneTag
+              position={[5.5, 7.6, -12.6]}
+              text={labels.tes}
+              metric={`SoC ${frame.tesSocPct.toFixed(0)}%`}
+              active={selectedAsset === "tes"}
+              visible={overlays.showLabels}
+              onClick={() => onSelectAsset("tes")}
+            />
+          )}
+          {config.pv_capacity_mw > 0.1 && (
+            <ZoneTag
+              position={[-4.5, 3.2, 13.5]}
+              text={labels.pv}
+              metric={`${frame.pPvMw.toFixed(2)} MW`}
+              active={selectedAsset === "pv"}
+              visible={overlays.showLabels}
+              onClick={() => onSelectAsset("pv")}
+            />
+          )}
+          {config.bess_energy_mwh > 0.1 && (
+            <ZoneTag
+              position={[12.5, 4.2, 6.8]}
+              text={labels.bess}
+              metric={`SoC ${frame.bessSocPct.toFixed(0)}% · ${frame.pBessNetMw >= 0 ? "+" : ""}${frame.pBessNetMw.toFixed(2)} MW`}
+              active={selectedAsset === "bess"}
+              visible={overlays.showLabels}
+              onClick={() => onSelectAsset("bess")}
+            />
+          )}
+          {config.wind_capacity_mw > 0.1 && (
+            <ZoneTag
+              position={[16.5, 19.2, -11.5]}
+              text={labels.wind}
+              metric={`${frame.pWindMw.toFixed(2)} MW`}
+              active={selectedAsset === "wind"}
+              visible={overlays.showLabels}
+              onClick={() => onSelectAsset("wind")}
+            />
+          )}
+          <ZoneTag
+            position={[11.2, 5.3, -2.5]}
+            text={labels.substation}
+            metric={
+              frame.pGridExportMw > 0.05
+                ? `↑ ${frame.pGridExportMw.toFixed(2)} MW`
+                : `↓ ${frame.pGridImportMw.toFixed(2)} MW`
+            }
+            active={selectedAsset === "substation"}
+            visible={overlays.showLabels}
+            onClick={() => onSelectAsset("substation")}
+          />
+        </>
       )}
-      {config.pv_capacity_mw > 0.1 && (
-        <ZoneTag
-          position={[-4.5, 3.2, 13.5]}
-          text={labels.pv}
-          metric={`${frame.pPvMw.toFixed(2)} MW`}
-          active={selectedAsset === "pv"}
-          visible={overlays.showLabels}
-          onClick={() => onSelectAsset("pv")}
-        />
-      )}
-      {config.bess_energy_mwh > 0.1 && (
-        <ZoneTag
-          position={[12.5, 4.2, 6.8]}
-          text={labels.bess}
-          metric={`SoC ${frame.bessSocPct.toFixed(0)}% · ${frame.pBessNetMw >= 0 ? "+" : ""}${frame.pBessNetMw.toFixed(2)} MW`}
-          active={selectedAsset === "bess"}
-          visible={overlays.showLabels}
-          onClick={() => onSelectAsset("bess")}
-        />
-      )}
-      {config.wind_capacity_mw > 0.1 && (
-        <ZoneTag
-          position={[16.5, 19.2, -11.5]}
-          text={labels.wind}
-          metric={`${frame.pWindMw.toFixed(2)} MW`}
-          active={selectedAsset === "wind"}
-          visible={overlays.showLabels}
-          onClick={() => onSelectAsset("wind")}
-        />
-      )}
-      <ZoneTag
-        position={[11.2, 5.3, -2.5]}
-        text={labels.substation}
-        metric={
-          frame.pGridExportMw > 0.05
-            ? `↑ ${frame.pGridExportMw.toFixed(2)} MW`
-            : `↓ ${frame.pGridImportMw.toFixed(2)} MW`
-        }
-        active={selectedAsset === "substation"}
-        visible={overlays.showLabels}
-        onClick={() => onSelectAsset("substation")}
-      />
 
       {/* Animated 3D Energy & Thermal Flow Streams */}
       {frame.streams.map((stream) => (
@@ -341,17 +446,23 @@ function SceneContent({
         />
       ))}
 
-      <CameraRig preset={cameraPreset} trigger={cameraTrigger} />
+      <CameraRig
+        preset={cameraPreset}
+        trigger={cameraTrigger}
+        isBuilding={config.site_topology === "building_distributed"}
+      />
     </>
   );
 }
 
 export function CampusScene(props: CampusSceneProps) {
+  const isBuilding = props.config.site_topology === "building_distributed";
+  const initPos = (isBuilding ? BUILDING_CAMERA_PRESETS : CAMERA_PRESETS).overview.pos;
   return (
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ position: CAMERA_PRESETS.overview.pos, fov: 40, near: 0.5, far: 210 }}
+      camera={{ position: initPos, fov: 40, near: 0.5, far: 210 }}
       gl={{
         antialias: true,
         powerPreference: "high-performance",

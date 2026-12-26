@@ -98,18 +98,32 @@ export default function DigitalTwin3DView({
     return frame.racks[selectedRack.index] ?? null;
   }, [frame.racks, selectedRack]);
 
+  const isBuilding = sim.config.site_topology === "building_distributed";
+
   const labels = useMemo<Record<AssetId, string>>(
-    () => ({
-      hall: t("twin.assetHall"),
-      cdu: t("twin.assetCdu"),
-      cooling: t("twin.assetCooling"),
-      tes: t("twin.assetTes"),
-      pv: t("twin.assetPv"),
-      wind: t("twin.assetWind"),
-      bess: t("twin.assetBess"),
-      substation: t("twin.assetSubstation"),
-    }),
-    [t],
+    () =>
+      isBuilding
+        ? {
+            hall: t("twin.assetHallBuilding"),
+            cdu: t("twin.assetCduBuilding"),
+            cooling: t("twin.assetCoolingBuilding"),
+            tes: t("twin.assetTesBuilding"),
+            pv: t("twin.assetPvBuilding"),
+            wind: t("twin.assetWind"),
+            bess: t("twin.assetBessBuilding"),
+            substation: t("twin.assetSubstationBuilding"),
+          }
+        : {
+            hall: t("twin.assetHall"),
+            cdu: t("twin.assetCdu"),
+            cooling: t("twin.assetCooling"),
+            tes: t("twin.assetTes"),
+            pv: t("twin.assetPv"),
+            wind: t("twin.assetWind"),
+            bess: t("twin.assetBess"),
+            substation: t("twin.assetSubstation"),
+          },
+    [isBuilding, t],
   );
 
   const handleSelectCamera = (id: CameraPresetId) => {
@@ -150,19 +164,26 @@ export default function DigitalTwin3DView({
     const nBessChg = t("twin.sankeyBessChg");
     const nGridOut = t("twin.sankeyGridOut");
     const nCurt = t("twin.sankeyCurtail");
+    const nOffice = t("twin.sankeyOffice");
+    const nHeat = t("twin.sankeyHeatReuse");
+    const officeBase = isBuilding ? Math.max(frame.pBuildingBaseMw, 0) : 0;
+    const heatReuse = isBuilding ? Math.max(frame.qHeatReusedMwTh, 0) : 0;
+    const gridNodeVal = isBuilding ? Math.max(frame.pTransformerLoadMw, 0) : gridIn;
 
     const links: Array<{ source: string; target: string; value: number }> = [];
-    if (pv > 0.02) links.push({ source: nPv, target: nBus, value: Number(pv.toFixed(2)) });
-    if (wind > 0.02) links.push({ source: nWind, target: nBus, value: Number(wind.toFixed(2)) });
-    if (gridIn > 0.02) links.push({ source: nGridIn, target: nBus, value: Number(gridIn.toFixed(2)) });
-    if (bessDis > 0.02) links.push({ source: nBessDis, target: nBus, value: Number(bessDis.toFixed(2)) });
+    if (pv > 0.005) links.push({ source: nPv, target: nBus, value: Number(pv.toFixed(3)) });
+    if (wind > 0.005) links.push({ source: nWind, target: nBus, value: Number(wind.toFixed(3)) });
+    if (gridNodeVal > 0.005) links.push({ source: nGridIn, target: nBus, value: Number(gridNodeVal.toFixed(3)) });
+    if (bessDis > 0.005) links.push({ source: nBessDis, target: nBus, value: Number(bessDis.toFixed(3)) });
 
-    links.push({ source: nBus, target: nIt, value: Number(it.toFixed(2)) });
-    links.push({ source: nBus, target: nCool, value: Number(cool.toFixed(2)) });
-    links.push({ source: nBus, target: nLoss, value: Number(loss.toFixed(2)) });
-    if (bessChg > 0.02) links.push({ source: nBus, target: nBessChg, value: Number(bessChg.toFixed(2)) });
-    if (gridOut > 0.02) links.push({ source: nBus, target: nGridOut, value: Number(gridOut.toFixed(2)) });
-    if (curt > 0.02) links.push({ source: nBus, target: nCurt, value: Number(curt.toFixed(2)) });
+    links.push({ source: nBus, target: nIt, value: Number(it.toFixed(3)) });
+    if (officeBase > 0.005) links.push({ source: nBus, target: nOffice, value: Number(officeBase.toFixed(3)) });
+    links.push({ source: nBus, target: nCool, value: Number(cool.toFixed(3)) });
+    links.push({ source: nBus, target: nLoss, value: Number(loss.toFixed(3)) });
+    if (bessChg > 0.005) links.push({ source: nBus, target: nBessChg, value: Number(bessChg.toFixed(3)) });
+    if (gridOut > 0.005) links.push({ source: nBus, target: nGridOut, value: Number(gridOut.toFixed(3)) });
+    if (curt > 0.005) links.push({ source: nBus, target: nCurt, value: Number(curt.toFixed(3)) });
+    if (heatReuse > 0.005) links.push({ source: nIt, target: nHeat, value: Number(heatReuse.toFixed(3)) });
 
     const usedNames = new Set<string>();
     for (const l of links) {
@@ -176,18 +197,20 @@ export default function DigitalTwin3DView({
       [nBessDis]: "#A855F7",
       [nBus]: "#0F172A",
       [nIt]: "#4F46E5",
+      [nOffice]: "#EAB308",
       [nCool]: "#06B6D4",
       [nLoss]: "#94A3B8",
       [nBessChg]: "#38BDF8",
       [nGridOut]: "#10B981",
       [nCurt]: "#E11D48",
+      [nHeat]: "#F97316",
     };
 
     return {
       tooltip: {
         trigger: "item",
         formatter: (p: { name?: string; value?: number }) =>
-          `${p.name ?? ""}: <b>${typeof p.value === "number" ? p.value.toFixed(2) : ""} MW</b>`,
+          `${p.name ?? ""}: <b>${typeof p.value === "number" ? p.value.toFixed(isBuilding ? 3 : 2) : ""} MW</b>`,
       },
       series: [
         {
@@ -209,7 +232,7 @@ export default function DigitalTwin3DView({
         },
       ],
     };
-  }, [frame, t]);
+  }, [frame, isBuilding, t]);
 
   const tierLabelKey =
     frame.touTier === "critical_peak"
@@ -247,7 +270,7 @@ export default function DigitalTwin3DView({
               }`}
             >
               <Camera className="h-3.5 w-3.5" />
-              {t(`twin.cam_${cid}`)}
+              {t(isBuilding ? `twin.camBuilding_${cid}` : `twin.cam_${cid}`)}
             </button>
           ))}
         </div>
@@ -467,6 +490,14 @@ export default function DigitalTwin3DView({
                       {frame.coolantSupplyTempC}°C → {frame.coolantReturnTempC}°C
                     </span>
                   </div>
+                  {isBuilding && (
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">{t("twin.metricHeatReuse")}</span>
+                      <span className="font-mono font-semibold text-orange-300">
+                        {frame.qHeatReusedMwTh.toFixed(2)} MW_th · ERE {frame.instantEre.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <span className="text-slate-400">{t("twin.metricCoolingArch")}</span>
                     <span className="font-mono text-slate-200">{sim.config.cooling_type}</span>
@@ -584,22 +615,47 @@ export default function DigitalTwin3DView({
               )}
               {selectedAsset === "substation" && (
                 <>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">{t("twin.metricGridImport")}</span>
-                    <span className="font-mono font-semibold text-orange-300">
-                      {frame.pGridImportMw.toFixed(2)} MW
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">{t("twin.metricGridExport")}</span>
-                    <span className="font-mono text-emerald-300">
-                      {frame.pGridExportMw.toFixed(2)} MW
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">{t("twin.metricTotalLoad")}</span>
-                    <span className="font-mono text-white">{frame.pTotalOptMw.toFixed(2)} MW</span>
-                  </div>
+                  {isBuilding ? (
+                    <>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">{t("twin.metricTxLoad")}</span>
+                        <span className="font-mono font-semibold text-orange-300">
+                          {frame.pTransformerLoadMw.toFixed(2)} / {frame.pTransformerLimitMw.toFixed(1)} MW ({frame.transformerUtilPct.toFixed(0)}%)
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">{t("twin.metricOfficeBase")}</span>
+                        <span className="font-mono text-amber-300">
+                          {frame.pBuildingBaseMw.toFixed(2)} MW
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">{t("twin.metricHeatReuse")}</span>
+                        <span className="font-mono text-emerald-300">
+                          {frame.qHeatReusedMwTh.toFixed(2)} MW_th · ERE {frame.instantEre.toFixed(2)}
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">{t("twin.metricGridImport")}</span>
+                        <span className="font-mono font-semibold text-orange-300">
+                          {frame.pGridImportMw.toFixed(2)} MW
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">{t("twin.metricGridExport")}</span>
+                        <span className="font-mono text-emerald-300">
+                          {frame.pGridExportMw.toFixed(2)} MW
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">{t("twin.metricTotalLoad")}</span>
+                        <span className="font-mono text-white">{frame.pTotalOptMw.toFixed(2)} MW</span>
+                      </div>
+                    </>
+                  )}
                 </>
               )}
               <p className="pt-1.5 text-[10.5px] text-slate-400">{t("twin.clickHint")}</p>
@@ -726,12 +782,22 @@ export default function DigitalTwin3DView({
               <div className="font-mono font-bold text-indigo-700">{frame.pItOptMw.toFixed(2)} MW</div>
             </div>
             <div className="rounded-lg bg-slate-50 px-2.5 py-1">
-              <div className="text-slate-400">{t("twin.stripCool")}</div>
-              <div className="font-mono font-bold text-cyan-700">{frame.pCoolingMw.toFixed(2)} MW</div>
+              <div className="text-slate-400">
+                {isBuilding ? t("twin.stripOfficeBase") : t("twin.stripCool")}
+              </div>
+              <div className={`font-mono font-bold ${isBuilding ? "text-amber-600" : "text-cyan-700"}`}>
+                {(isBuilding ? frame.pBuildingBaseMw : frame.pCoolingMw).toFixed(2)} MW
+              </div>
             </div>
             <div className="rounded-lg bg-slate-50 px-2.5 py-1">
-              <div className="text-slate-400">{t("twin.stripPv")}</div>
-              <div className="font-mono font-bold text-amber-600">{frame.pPvMw.toFixed(2)} MW</div>
+              <div className="text-slate-400">
+                {isBuilding ? t("twin.stripHeatReuse") : t("twin.stripPv")}
+              </div>
+              <div className={`font-mono font-bold ${isBuilding ? "text-orange-600" : "text-amber-600"}`}>
+                {isBuilding
+                  ? `${frame.qHeatReusedMwTh.toFixed(2)} MW_th`
+                  : `${frame.pPvMw.toFixed(2)} MW`}
+              </div>
             </div>
             <div className="rounded-lg bg-slate-50 px-2.5 py-1">
               <div className="text-slate-400">{t("twin.stripBess")}</div>
@@ -741,12 +807,22 @@ export default function DigitalTwin3DView({
               </div>
             </div>
             <div className="rounded-lg bg-slate-50 px-2.5 py-1">
-              <div className="text-slate-400">{t("twin.stripGrid")}</div>
-              <div className="font-mono font-bold text-slate-800">{frame.pGridImportMw.toFixed(2)} MW</div>
+              <div className="text-slate-400">
+                {isBuilding ? t("twin.stripTxUtil") : t("twin.stripGrid")}
+              </div>
+              <div className="font-mono font-bold text-slate-800">
+                {isBuilding
+                  ? `${frame.transformerUtilPct.toFixed(0)}%`
+                  : `${frame.pGridImportMw.toFixed(2)} MW`}
+              </div>
             </div>
             <div className="rounded-lg bg-slate-50 px-2.5 py-1">
-              <div className="text-slate-400">{t("twin.stripPue")}</div>
-              <div className="font-mono font-bold text-emerald-700">{frame.pue.toFixed(3)}</div>
+              <div className="text-slate-400">
+                {isBuilding ? t("twin.stripEre") : t("twin.stripPue")}
+              </div>
+              <div className="font-mono font-bold text-emerald-700">
+                {(isBuilding ? frame.instantEre : frame.pue).toFixed(3)}
+              </div>
             </div>
           </div>
         </div>
@@ -771,7 +847,7 @@ export default function DigitalTwin3DView({
             <div className="flex items-center gap-1.5">
               <Cpu className="h-4 w-4 text-indigo-600" />
               <h3 className="text-sm font-semibold text-slate-900">
-                {t("twin.rackMatrixTitle")}
+                {t(isBuilding ? "twin.rackMatrixTitleBuilding" : "twin.rackMatrixTitle")}
               </h3>
             </div>
             <span className="text-[11px] text-slate-500 tabular-nums">
@@ -784,7 +860,8 @@ export default function DigitalTwin3DView({
 
           <div className="space-y-2.5">
             {[0, 1, 2, 3].map((rowIdx) => {
-              const rowRacks = frame.racks.slice(rowIdx * 16, rowIdx * 16 + 16);
+              const colsPerRow = Math.max(1, Math.round(frame.racks.length / 4));
+              const rowRacks = frame.racks.slice(rowIdx * colsPerRow, rowIdx * colsPerRow + colsPerRow);
               const pod = rowRacks[0]?.pod ?? "pretrain";
               return (
                 <div key={rowIdx} className="space-y-1">
@@ -796,7 +873,10 @@ export default function DigitalTwin3DView({
                       {rowRacks[0]?.inletTempC}°C → {Math.max(...rowRacks.map((r) => r.outletTempC)).toFixed(1)}°C
                     </span>
                   </div>
-                  <div className="grid grid-cols-16 gap-1">
+                  <div
+                    className="grid gap-1"
+                    style={{ gridTemplateColumns: `repeat(${colsPerRow}, minmax(0, 1fr))` }}
+                  >
                     {rowRacks.map((rack) => {
                       const isSel = activeRack?.index === rack.index;
                       return (

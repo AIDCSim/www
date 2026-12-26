@@ -32,6 +32,7 @@ export function AnnualComplianceView({ sim }: AnnualComplianceViewProps) {
   const ef = kpis.efficiency;
   const dh = kpis.dual_high_review;
   const ec = kpis.economics;
+  const bd = kpis.building_distributed;
 
   const annualSankeyOption = useMemo<echarts.EChartsCoreOption>(() => {
     const pv = Math.max(en.total_pv_mwh, 0);
@@ -208,6 +209,62 @@ export function AnnualComplianceView({ sim }: AnnualComplianceViewProps) {
 
   return (
     <div className="space-y-4">
+      {bd.enabled && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/35 p-4 shadow-xs">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-slate-900">
+              {t("annual.buildingCardTitle")}
+            </h3>
+            <Pill ok={bd.pass_transformer_cap} />
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 tabular-nums">
+            <div className="rounded-lg bg-white p-3 ring-1 ring-slate-200/80">
+              <div className="text-[11px] text-slate-500">{t("annual.txOverloadRow")}</div>
+              <div className="mt-1 text-sm font-bold text-slate-900">
+                {bd.transformer_overload_hours_rigid}h → {bd.transformer_overload_hours_opt}h
+              </div>
+              <div className="text-[11px] text-slate-500">
+                {bd.peak_combined_rigid_mw.toFixed(2)} → {bd.peak_combined_opt_mw.toFixed(2)} MW
+              </div>
+            </div>
+            <div className="rounded-lg bg-white p-3 ring-1 ring-emerald-200/80">
+              <div className="text-[11px] text-emerald-700">{t("annual.avoidedKvaRow")}</div>
+              <div className="mt-1 text-base font-bold text-emerald-800">
+                {bd.avoided_expansion_kva.toLocaleString()} kVA
+              </div>
+              <div className="text-[11px] text-emerald-700">
+                {bd.avoided_expansion_capex_wan_cny.toLocaleString()} {t("annual.wanCny")}
+              </div>
+            </div>
+            <div className="rounded-lg bg-white p-3 ring-1 ring-orange-200/80">
+              <div className="text-[11px] text-orange-700">{t("annual.ereVsPueRow")}</div>
+              <div className="mt-1 text-base font-bold text-orange-700">
+                {bd.annual_ere.toFixed(3)} / {ef.annual_pue.toFixed(3)}
+              </div>
+              <div className="text-[11px] text-slate-500">ISO/IEC 30134-6</div>
+            </div>
+            <div className="rounded-lg bg-white p-3 ring-1 ring-slate-200/80">
+              <div className="text-[11px] text-slate-500">{t("annual.heatReuseRevRow")}</div>
+              <div className="mt-1 text-base font-bold text-slate-900">
+                +{bd.heat_recovery_rev_wan_cny.toLocaleString()} {t("annual.wanCny")}
+              </div>
+              <div className="text-[11px] text-slate-500">
+                {bd.total_heat_reused_mwh_th.toLocaleString()} MWh_th
+              </div>
+            </div>
+            <div className="rounded-lg bg-white p-3 ring-1 ring-slate-200/80">
+              <div className="text-[11px] text-slate-500">{t("annual.spaceLatencyRow")}</div>
+              <div className="mt-1 text-base font-bold text-indigo-700">
+                {bd.est_machine_room_area_m2} ㎡
+              </div>
+              <div className="text-[11px] text-slate-500">
+                RTT ≤ {bd.in_building_latency_ms} ms · {bd.building_count} {t("controls.buildingUnit")}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {/* Card 1: NDRC No. 650 Compliance */}
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">

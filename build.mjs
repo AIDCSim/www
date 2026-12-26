@@ -251,7 +251,7 @@ write(
   "llms.txt",
   `# AIDCSim
 
-> AIDCSim is an engineering simulation platform for AI data centers: modeling 1–200 MW GPU cluster load curves, liquid/air cooling thermodynamics and dynamic PUE, direct-connected PV/wind/BESS/TES energy matching, HiGHS convex linear programming dispatch, Jiangsu TOU/Spot electricity markets, grid demand response, and NDRC No. 650 / GB/T 2589 compliance.
+> AIDCSim is an engineering simulation platform for AI data centers: modeling 0.1–200 MW GPU cluster load curves (centralized campuses and urban building-distributed towers), liquid/air cooling thermodynamics, dynamic PUE and ISO/IEC 30134-6 ERE waste-heat recovery, building 10kV transformer headroom reuse, direct-connected PV/BIPV/wind/BESS/TES energy matching, HiGHS convex linear programming dispatch, power markets, grid demand response, and NDRC No. 650 / GB/T 2589 compliance.
 
 - Interactive Simulator (customer login required): ${site}/app
 - Customer Login: ${site}/login/

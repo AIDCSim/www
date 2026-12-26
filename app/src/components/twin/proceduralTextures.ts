@@ -8,6 +8,8 @@ export interface CampusTextures {
   bessWallMap: THREE.CanvasTexture;
   raisedFloorMap: THREE.CanvasTexture;
   concreteMap: THREE.CanvasTexture;
+  officeFacadeMap: THREE.CanvasTexture;
+  officeFacadeEmissive: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -227,6 +229,39 @@ export function createCampusTextures(): CampusTextures {
   const raisedFloorMap = toTex(flCanvas, 10, 7, true);
   const concreteMap = toTex(cnCanvas, 12, 12, true);
 
+  // 7. Commercial Office Curtain-Wall Window Grid (Diffuse + Warm Occupied Emissive)
+  const [ofCanvas, ofCtx] = makeCanvas(256, 512);
+  const [oeCanvas, oeCtx] = makeCanvas(256, 512);
+  ofCtx.fillStyle = "#16263a";
+  ofCtx.fillRect(0, 0, 256, 512);
+  oeCtx.fillStyle = "#000000";
+  oeCtx.fillRect(0, 0, 256, 512);
+  const winCols = 8;
+  const winRows = 14;
+  const ww = 256 / winCols;
+  const wh = 512 / winRows;
+  for (let r = 0; r < winRows; r++) {
+    // Structural spandrel slab band
+    ofCtx.fillStyle = "#334155";
+    ofCtx.fillRect(0, r * wh, 256, 6);
+    for (let c = 0; c < winCols; c++) {
+      const wx = c * ww + 3;
+      const wy = r * wh + 8;
+      const litSeed = (r * 13 + c * 7) % 11;
+      const grad = ofCtx.createLinearGradient(wx, wy, wx, wy + wh - 11);
+      grad.addColorStop(0, litSeed < 6 ? "#3b6594" : "#1e3a5f");
+      grad.addColorStop(1, litSeed < 6 ? "#1e3a5f" : "#0f2036");
+      ofCtx.fillStyle = grad;
+      ofCtx.fillRect(wx, wy, ww - 6, wh - 11);
+      if (litSeed < 7) {
+        oeCtx.fillStyle = litSeed % 3 === 0 ? "#fde68a" : litSeed % 2 === 0 ? "#bae6fd" : "#fed7aa";
+        oeCtx.fillRect(wx + 2, wy + 2, ww - 10, wh - 15);
+      }
+    }
+  }
+  const officeFacadeMap = toTex(ofCanvas, 1, 1, true);
+  const officeFacadeEmissive = toTex(oeCanvas, 1, 1, true);
+
   return {
     rackFrontMap,
     rackFrontEmissive,
@@ -235,6 +270,8 @@ export function createCampusTextures(): CampusTextures {
     bessWallMap,
     raisedFloorMap,
     concreteMap,
+    officeFacadeMap,
+    officeFacadeEmissive,
     dispose: () => {
       rackFrontMap.dispose();
       rackFrontEmissive.dispose();
@@ -243,6 +280,8 @@ export function createCampusTextures(): CampusTextures {
       bessWallMap.dispose();
       raisedFloorMap.dispose();
       concreteMap.dispose();
+      officeFacadeMap.dispose();
+      officeFacadeEmissive.dispose();
     },
   };
 }

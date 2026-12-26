@@ -26,6 +26,21 @@ export function classifyJiangsuTouPeriod(month: number, hourFloat: number, isHol
   return "flat";
 }
 
+export function classifyUrbanCommercialTouPeriod(month: number, hourFloat: number): string {
+  const h = ((hourFloat % 24) + 24) % 24;
+  if (h >= 23 || h < 7) return "valley";
+  if ((month === 7 || month === 8) && ((h >= 11 && h < 13) || (h >= 19 && h < 21))) {
+    return "critical_peak";
+  }
+  if ((month === 12 || month === 1) && h >= 18 && h < 20) {
+    return "critical_peak";
+  }
+  if ((h >= 10 && h < 12) || (h >= 14 && h < 21)) {
+    return "peak";
+  }
+  return "flat";
+}
+
 export function buildPriceSeries(
   months1To12: Int16Array,
   hours: Float64Array,
@@ -44,11 +59,14 @@ export function buildPriceSeries(
     const h = hours[i];
     const day = (i / 24) | 0;
     const isHol = isAnnual && ((day >= 28 && day < 35) || (day >= 120 && day < 125) || (day >= 273 && day < 280));
-    const tier = classifyJiangsuTouPeriod(m, h, isHol);
+    const tier =
+      config.market_mode === "urban_commercial_tou"
+        ? classifyUrbanCommercialTouPeriod(m, h)
+        : classifyJiangsuTouPeriod(m, h, isHol);
     tiers[i] = tier;
     const touPrice = config.base_flat_price_cny * TOU_MULTIPLIERS[tier];
 
-    if (config.market_mode === "jiangsu_tou") {
+    if (config.market_mode === "jiangsu_tou" || config.market_mode === "urban_commercial_tou") {
       prices[i] = roundN(touPrice, 4);
     } else {
       const hm = h % 24;

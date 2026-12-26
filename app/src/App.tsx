@@ -334,6 +334,11 @@ export function App() {
     items.push({
       description: "Active simulation parameters on screen",
       value: JSON.stringify({
+        site_topology: s.config.site_topology,
+        building_count: s.config.building_count,
+        building_transformer_mw: s.config.building_transformer_mw,
+        building_base_load_mw: s.config.building_base_load_mw,
+        heat_recovery_enabled: s.config.heat_recovery_enabled,
         it_power_mw: s.config.it_power_mw,
         gpu_arch: s.config.gpu_arch,
         cooling_type: s.config.cooling_type,
@@ -365,6 +370,8 @@ export function App() {
           energy_equivalent_tce: k.dual_high_review.energy_equivalent_tce,
           lcoe_cny_kwh: k.economics.lcoe_cny_kwh,
           annual_savings_wan_cny: k.economics.annual_savings_wan_cny,
+          annual_ere: k.building_distributed.annual_ere,
+          avoided_expansion_kva: k.building_distributed.avoided_expansion_kva,
         }),
       });
     }
@@ -516,6 +523,7 @@ export function App() {
 
             {simResult && activeTab === "typical" && (
               <TypicalDayView
+                config={config}
                 data={simResult.typical_day}
                 selectedDay={config.typical_day}
                 onSelectDay={(d) => handlePatchConfig({ typical_day: d })}

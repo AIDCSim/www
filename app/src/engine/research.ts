@@ -84,6 +84,13 @@ export const RESEARCH_CATALOG: ResearchCatalog = {
       rules_zh: "新建大型智算中心设计 PUE ≤ 1.25（标杆 ≤ 1.20）；电力折标煤当量值 0.1229、等价值 ~0.298 kgce/kWh，年综合能耗 ≥ 1万 tce 报省级发改委审查",
       rules_en: "Design PUE <= 1.25 (benchmark <= 1.20); coal conversion 0.1229 eq / 0.298 primary kgce/kWh; >=10k tce requires Provincial NDRC review",
     },
+    {
+      code: "ISO/IEC 30134-6 & 城市楼宇分布式算力/VPP 规范",
+      title_zh: "能量再利用效率 (ERE)、既有变配电复用与建筑余热回收指引",
+      title_en: "Energy Reuse Effectiveness (ERE), Transformer Reuse & Waste-Heat Integration",
+      rules_zh: "鼓励商业楼宇嵌入式智算节点错峰复用既有 10kV 变压器余量，并通过液冷余热回收（ERE = (E_total - E_reuse) / E_IT）向建筑供暖/生活热水供能，多楼宇聚合参与城市虚拟电厂（VPP）削峰响应",
+      rules_en: "Encourages embedded urban AI rooms to share existing 10kV transformer headroom, recover warm-water cooling heat (ERE = (E_total - E_reuse) / E_IT) for building heating/DHW, and aggregate multi-tower loads into urban VPPs",
+    },
   ],
   equations: [
     {
@@ -106,6 +113,13 @@ export const RESEARCH_CATALOG: ResearchCatalog = {
       formula: "min Σ_t [c_buy(t)·P_buy(t) - c_exp·P_exp(t) - c_DR(t)·ΔP_DR(t)]·Δt + c_dem·max_t P_buy(t)",
       desc_zh: "在保证每日可平移算力总功守恒 ΣP_shift_down = ΣP_shift_up、储能/蓄冷能量守恒与 650号文上网比例 ≤20% 约束下，联合求解全局最小用能成本。",
       desc_en: "Minimizes net energy, demand charge, and DR credits subject to daily compute work conservation, BESS/TES dynamics, and 20% export cap.",
+    },
+    {
+      name_zh: "楼宇变配电动态包络与余热再利用效率 (ISO/IEC 30134-6 ERE)",
+      name_en: "Building Transformer Envelope & ISO/IEC 30134-6 ERE",
+      formula: "P_base(t) + P_grid(t) ≤ S_tx;  ERE = (E_total - E_heat_reuse) / E_IT",
+      desc_zh: "写字楼昼间办公/空调底荷 P_base(t) 与智算净购电错峰共享既有 10kV 变压器容量 S_tx；液冷余热回收并入楼宇供暖与热水，将有效能效从 PUE 进一步压低至 ERE。",
+      desc_en: "Shared 10kV transformer headroom couples office base load P_base(t) with flexible AI grid import; recovered warm-water heat lowers effective efficiency from PUE to ERE.",
     },
   ],
 };

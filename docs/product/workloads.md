@@ -20,6 +20,7 @@ P_k(t) = C_k * [r_idle + (1 - r_idle) * u_k(t)^alpha]
 | NVIDIA H100 / H200 SXM | 10.2 kW | 40.8 kW | 22% | 1.18 | 28% | 72% |
 | NVIDIA B200 / GB200 NVL72 | 120.0 kW | 120.0 kW | 18% | 1.22 | 32% | 88% |
 | Ascend 910B / 910C Pod | 11.5 kW | 46.0 kW | 20% | 1.15 | 25% | 75% |
+| NVIDIA RTX PRO 6000D 8-GPU Edge | 5.4 kW | 21.6 kW | 19% | 1.12 | 30% | 68% |
 | Hybrid GPU + General CPU | 6.8 kW | 24.0 kW | 28% | 1.08 | 20% | 45% |
 
 ## Four workload classes
